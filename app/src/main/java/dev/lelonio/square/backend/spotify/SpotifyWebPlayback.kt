@@ -112,6 +112,7 @@ object SpotifyWebPlayback {
                         arrayOf(
                             androidx.media3.exoplayer.audio.TeeAudioProcessor(meter),
                             dev.lelonio.square.playback.EqualizerAudioProcessor(),
+                            dev.lelonio.square.playback.StereoEffectsAudioProcessor(),
                         ),
                     )
                     .build()
