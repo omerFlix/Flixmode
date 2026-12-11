@@ -23,6 +23,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -37,6 +38,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -375,15 +378,25 @@ internal fun EffectsPanel(
         )
 
         val orbit by AudioEffects.eightD.collectAsStateWithLifecycle()
-        EffectSlider(
-            label = stringResource(R.string.eight_d),
-            value = orbit,
-            scale = LinearScale,
-            reading = { if (it <= 0f) off else "${(it * 100).roundToInt()}%" },
-            backdrop = backdrop,
-            onChange = AudioEffects::setEightD,
-            onReset = { AudioEffects.setEightD(0f) },
-        )
+        val eightDLabel = stringResource(R.string.eight_d)
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(top = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                eightDLabel.uppercase(),
+                style = MaterialTheme.typography.labelLarge,
+                color = GlassInkDim,
+                modifier = Modifier.weight(1f),
+            )
+            Switch(
+                modifier = Modifier.semantics { contentDescription = eightDLabel },
+                checked = orbit,
+                onCheckedChange = AudioEffects::setEightD,
+            )
+        }
 
         // How late the words come, for the headphones in use (#143): the
         // sound reaches Bluetooth headphones a moment after the player has

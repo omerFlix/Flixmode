@@ -63,5 +63,5 @@ object BetterLyrics {
 
     private const val API_URL = "https://lyrics-api.boidu.dev/getLyrics"
 
-    private const val USER_AGENT = "Square (Android music player)"
+    private const val USER_AGENT = "Flixmode (Android music player)"
 }

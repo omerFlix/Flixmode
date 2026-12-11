@@ -64,7 +64,7 @@ import dev.lelonio.square.data.AppLanguages
 import dev.lelonio.square.ui.MainViewModel
 import dev.lelonio.square.ui.components.AppGlyph
 import dev.lelonio.square.ui.components.FilterChip
-import dev.lelonio.square.ui.components.SquareWordmark
+import dev.lelonio.square.ui.components.FlixmodeWordmark
 import dev.lelonio.square.ui.theme.Ink
 import dev.lelonio.square.ui.theme.InkDim
 
@@ -195,7 +195,7 @@ private fun stepOf(index: Int): String = stringResource(R.string.onboarding_step
 private fun Welcome(language: String, onLanguage: (String) -> Unit) {
     AppIcon()
     Spacer(Modifier.height(24.dp))
-    SquareWordmark(height = 26.dp)
+    FlixmodeWordmark(height = 26.dp)
     ProseText(stringResource(R.string.onboarding_welcome_1))
     // First screen, before a word of the setup: someone who cannot read this
     // page is exactly the person who needs the picker.

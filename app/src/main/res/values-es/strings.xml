@@ -128,7 +128,7 @@
     <string name="add_failed">No se ha podido añadir a %1$s. Si la playlist no es tuya, no puedes modificarla.</string>
     <string name="like_failed">No se ha podido añadir a Tus me gusta.</string>
     <string name="unlike_failed">No se ha podido quitar de Tus me gusta.</string>
-    <string name="permission_needed">Square necesita un permiso que no tiene. Vuelve a conectar la cuenta en los ajustes.</string>
+    <string name="permission_needed">Flixmode necesita un permiso que no tiene. Vuelve a conectar la cuenta en los ajustes.</string>
     <string name="remove_failed">No se ha podido modificar %1$s. Inténtalo dentro de un momento.</string>
 
     <string name="play_on">Reproducir en</string>
@@ -168,7 +168,6 @@
     <string name="developed_by">Desarrollado por</string>
     <string name="support_development">Apoyar el desarrollo</string>
     <string name="help_feedback">Ayuda y sugerencias</string>
-    <string name="help_discussions">Preguntas e ideas</string>
     <string name="help_report_problem">Informar de un problema</string>
     <string name="about">Información</string>
     <string name="version">Versión</string>
@@ -231,14 +230,14 @@
     <string name="onboarding_step_of">Paso %1$d de %2$d</string>
     <string name="onboarding_login_title">Entra en Spotify</string>
     <string name="onboarding_login_1">Se abre el navegador en la página de Spotify. Autorizas y vuelves aquí solo.</string>
-    <string name="onboarding_login_2">La contraseña solo la escribes en la página de Spotify: Square no la ve.</string>
+    <string name="onboarding_login_2">La contraseña solo la escribes en la página de Spotify: Flixmode no la ve.</string>
     <string name="onboarding_login_done">Sesión iniciada</string>
     <string name="onboarding_key_title">Crea tu clave</string>
     <string name="onboarding_key_intro">La búsqueda y las recomendaciones pasan por la API de Spotify, que debe usarse con una clave personal. Se crea en un minuto, es gratis y no hace falta ninguna tarjeta.</string>
     <string name="onboarding_open_dashboard">Abrir el panel</string>
     <string name="onboarding_step_login">Entra con la misma cuenta de Spotify.</string>
     <string name="onboarding_step_create">Arriba a la derecha pulsa «Create app».</string>
-    <string name="onboarding_step_names">App name y App description: lo que quieras, por ejemplo Square. Website: déjalo vacío.</string>
+    <string name="onboarding_step_names">App name y App description: lo que quieras, por ejemplo Flixmode. Website: déjalo vacío.</string>
     <string name="onboarding_step_redirect">Redirect URI: pega la línea de abajo y pulsa «Add». Comprueba que aparece en la lista bajo el campo, o no se guarda.</string>
     <string name="onboarding_step_api">En «Which API/SDKs are you planning to use?» marca Web API.</string>
     <string name="onboarding_step_terms">Acepta los términos y pulsa «Save».</string>
@@ -297,7 +296,7 @@
     <string name="quality_low">Baja</string>
     <string name="quality_auto_note">Automática parte de la estimación de la conexión y luego sigue a la música: una canción que se corta o que tarda en empezar la baja un paso, y varias rápidas seguidas la vuelven a subir.</string>
     <string name="quality_restarts">Al cambiarla, la canción en curso se vuelve a cargar.</string>
-    <string name="premium_required">Square necesita Spotify Premium. Una cuenta gratuita puede entrar, pero Spotify no transmite a un cliente como este.</string>
+    <string name="premium_required">Flixmode necesita Spotify Premium. Una cuenta gratuita puede entrar, pero Spotify no transmite a un cliente como este.</string>
     <string name="new_playlist">Nueva lista</string>
     <string name="rename">Renombrar</string>
     <string name="delete">Eliminar</string>
@@ -334,10 +333,10 @@
     <string name="settings_group_appearance_summary">Barra y fuente</string>
     <string name="settings_group_system_summary">Permisos, batería y enlaces</string>
     <string name="settings_group_about_summary">Licencias e informes</string>
-    <string name="settings_group_help_summary">Comunidad, debates y problemas</string>
+    <string name="settings_group_help_summary">Informar problemas por correo</string>
     <string name="settings_group_permissions_summary">Lo que la app pide a Spotify</string>
     <string name="youtube_sign_in_required">Esta canción solo se puede escuchar con la sesión de YouTube Music iniciada</string>
-    <string name="youtube_signed_in_unplayable">YouTube solo ofrece esta canción con la sesión iniciada y Square todavía no puede leerla</string>
+    <string name="youtube_signed_in_unplayable">YouTube solo ofrece esta canción con la sesión iniciada y Flixmode todavía no puede leerla</string>
     <string name="page_app_summary">Idioma, barra, sistema y enlaces</string>
     <string name="page_downloads">Descargas y almacenamiento</string>
     <string name="storage_cleanup">Limpieza</string>
@@ -348,9 +347,9 @@
     <string name="storage_caches">Cachés de la app</string>
     <string name="page_downloads_summary">Qué hay en el teléfono y qué se descarga</string>
     <string name="keep_playing_on_close">Seguir sonando al cerrar la app</string>
-    <string name="keep_playing_on_close_note">Quitar Square de recientes deja la música sonando. Desde la notificación se detiene igual.</string>
+    <string name="keep_playing_on_close_note">Quitar Flixmode de recientes deja la música sonando. Desde la notificación se detiene igual.</string>
     <string name="pause_for_other_apps">Pausar cuando otra app reproduce</string>
-    <string name="pause_for_other_apps_note">Si otra app toma el sonido, Square se pausa. Desactívalo si la música se pausa sola: seguirá sonando, también encima de vídeos y mensajes de voz.</string>
+    <string name="pause_for_other_apps_note">Si otra app toma el sonido, Flixmode se pausa. Desactívalo si la música se pausa sola: seguirá sonando, también encima de vídeos y mensajes de voz.</string>
     <string name="sponsor_block">Saltar las partes sin música</string>
     <string name="sponsor_block_note">Intros, sketches y partes habladas en videoclips, marcadas por la comunidad de SponsorBlock. Solo se envía el id del vídeo.</string>
     <string name="page_app_bar">Barra inferior</string>
@@ -371,7 +370,7 @@
     <string name="effect_quality_light_note">Lo hace el teléfono. Más amable con los equipos antiguos, más áspera en los ataques.</string>
     <string name="liked_songs">Tus me gusta</string>
     <string name="local_files">Archivos locales</string>
-    <string name="local_files_needs_permission">Square puede ver la música de este teléfono si le das permiso.</string>
+    <string name="local_files_needs_permission">Flixmode puede ver la música de este teléfono si le das permiso.</string>
     <string name="local_files_allow">Permitir</string>
     <string name="pinned">Fijada</string>
     <string name="pin">Fijar arriba</string>
@@ -423,7 +422,7 @@
     <string name="remove_download">Quitar descarga</string>
     <string name="cancel_download">Cancelar descarga</string>
     <string name="playback_refused">Spotify no permite reproducir canciones en este momento. Vuelve a intentarlo en unos minutos. Si sigue pasando, cierra sesión y vuelve a entrar.</string>
-    <string name="playback_refused_account">Spotify no permite que esta cuenta reproduzca canciones en apps como Square. No depende de la app; con otra cuenta Premium puede funcionar.</string>
+    <string name="playback_refused_account">Spotify no permite que esta cuenta reproduzca canciones en apps como Flixmode. No depende de la app; con otra cuenta Premium puede funcionar.</string>
     <string name="downloaded">Descargado</string>
     <string name="local_file">Archivo local</string>
     <string name="downloading">Descargando</string>
@@ -546,15 +545,14 @@
 
     <string name="recap_title">Tu mes en música</string>
     <string name="recap_plays">%1$d reproducciones</string>
-    <string name="recap_minutes">%1$d minutos en Square</string>
+    <string name="recap_minutes">%1$d minutos en Flixmode</string>
     <string name="recap_details">Ver tus favoritos</string>
     <string name="recap_hide">Ocultar detalles</string>
     <string name="recap_previous">Mes anterior</string>
     <string name="recap_next">Mes siguiente</string>
     <string name="recap_tracks">Canciones más escuchadas</string>
     <string name="recap_artists">Artistas más escuchados</string>
-    <string name="recap_partial">Incluye las escuchas guardadas y el historial reciente de Spotify. Pueden faltar escuchas anteriores o sin sincronizar. Los minutos solo se miden en Square.</string>
-    <string name="telegram_community">Comunidad de Telegram</string>
+    <string name="recap_partial">Incluye las escuchas guardadas y el historial reciente de Spotify. Pueden faltar escuchas anteriores o sin sincronizar. Los minutos solo se miden en Flixmode.</string>
     <string name="login_in_progress">Iniciando sesión en Spotify…</string>
     <string name="login_channel">Inicio de sesión</string>
     <string name="queue_now_playing">Sonando ahora</string>
@@ -574,12 +572,12 @@
     <string name="new_release_followed_tag">De tus artistas</string>
     <string name="recap_song_of_month">Canción del mes</string>
     <string name="recap_stat_plays">reproducciones</string>
-    <string name="recap_stat_minutes">minutos en Square</string>
+    <string name="recap_stat_minutes">minutos en Flixmode</string>
     <string name="recap_empty">Aún no hay escuchas este mes.</string>
-    <string name="recap_partial_youtube">Incluye lo que escuchas en Square y, mientras Square está abierta, tu historial de YouTube Music. Las escuchas en otras apps y dispositivos son aproximadas: YouTube no da la hora, solo el día.</string>
+    <string name="recap_partial_youtube">Incluye lo que escuchas en Flixmode y, mientras Flixmode está abierta, tu historial de YouTube Music. Las escuchas en otras apps y dispositivos son aproximadas: YouTube no da la hora, solo el día.</string>
     <string name="widget_description">Lo que suena, sus controles y tus playlists recientes</string>
     <string name="widget_nothing_playing">No suena nada</string>
-    <string name="widget_open_app">Abrir Square</string>
+    <string name="widget_open_app">Abrir Flixmode</string>
     <string name="animated_cover_source">Fuente</string>
     <string name="animated_cover_spotify">Spotify (Canvas)</string>
     <string name="animated_cover_apple">Apple Music</string>
@@ -609,7 +607,7 @@
     <string name="lyrics_uploaded_by">subida por</string>
     <string name="lyrics_made_by">creada por</string>
     <string name="spicy_lyrics_title">Spicy Lyrics</string>
-    <string name="spicy_lyrics_note">Opcional. Con tu propia clave, también se consulta Spicy Lyrics, a menudo sincronizada por sílaba. Consigue la clave en la página de Square en Spicy Lyrics.</string>
+    <string name="spicy_lyrics_note">Opcional. Con tu propia clave, también se consulta Spicy Lyrics, a menudo sincronizada por sílaba. Consigue la clave en la página de Flixmode en Spicy Lyrics.</string>
     <string name="spicy_lyrics_key">Clave de Spicy Lyrics</string>
     <string name="spicy_lyrics_get_key">Obtener clave</string>
     <string name="spicy_lyrics_remove">Quitar la clave</string>
@@ -626,7 +624,7 @@
     <string name="spotify_dj_talking">está hablando</string>
     <string name="link_copied_open_browser">No se pudo abrir el navegador. El enlace está copiado: pégalo allí.</string>
     <string name="youtube_signing_in">Iniciando sesión…</string>
-    <string name="youtube_sign_in_private">Tu contraseña va solo a Google. Square guarda la sesión que Google devuelve.</string>
+    <string name="youtube_sign_in_private">Tu contraseña va solo a Google. Flixmode guarda la sesión que Google devuelve.</string>
     <string name="equalizer">Ecualizador</string>
     <string name="page_equalizer_summary">Una curva para cada auricular</string>
     <string name="eq_speaker">Altavoz del teléfono</string>
@@ -643,7 +641,7 @@
     <string name="eq_save_preset">Guardar como preajuste</string>
     <string name="eq_reset">Restablecer</string>
     <string name="eq_hint">Toca y arrastra las bandas</string>
-    <string name="eq_note">Cada salida tiene su propia curva. Cuando conectas otros auriculares, Square cambia a la suya. Los realces bajan el volumen general en la misma medida, así nada satura.</string>
+    <string name="eq_note">Cada salida tiene su propia curva. Cuando conectas otros auriculares, Flixmode cambia a la suya. Los realces bajan el volumen general en la misma medida, así nada satura.</string>
     <string name="eq_flat">Plano</string>
     <string name="eq_bass_boost">Más graves</string>
     <string name="eq_bass_reducer">Menos graves</string>
@@ -672,7 +670,7 @@
     <string name="lyrics_folder_title">Archivos de letras</string>
     <string name="lyrics_folder_choose">Elegir la carpeta de música</string>
     <string name="lyrics_folder_forget">Olvidar la carpeta</string>
-    <string name="lyrics_folder_note">Square muestra un archivo .lrc con el mismo nombre que la canción a su lado, como cancion.mp3 y cancion.lrc. Desde Android 13 necesita saber en qué carpeta está tu música. Las letras guardadas en las etiquetas de la canción se leen sin ella.</string>
+    <string name="lyrics_folder_note">Flixmode muestra un archivo .lrc con el mismo nombre que la canción a su lado, como cancion.mp3 y cancion.lrc. Desde Android 13 necesita saber en qué carpeta está tu música. Las letras guardadas en las etiquetas de la canción se leen sin ella.</string>
     <string name="stream_quality">Calidad de transmisión</string>
     <string name="stream_quality_lossless">Sin pérdida</string>
     <string name="stream_quality_very_high">Muy alta</string>
@@ -687,7 +685,7 @@
     <string name="soloist_key">Clave de Soloist</string>
     <string name="soloist_get_key">Conseguir una clave</string>
     <string name="soloist_step_download">2. Descargar Soloist</string>
-    <string name="soloist_download_note">Soloist se descarga de Spotify, unos 13 MB. Cada versión funciona unos 90 días y Square descarga la siguiente sola.</string>
+    <string name="soloist_download_note">Soloist se descarga de Spotify, unos 13 MB. Cada versión funciona unos 90 días y Flixmode descarga la siguiente sola.</string>
     <string name="soloist_download">Descargar Soloist</string>
     <string name="soloist_check_update">Buscar una versión nueva</string>
     <string name="soloist_downloaded">Descargado</string>
@@ -699,7 +697,7 @@
     <string name="soloist_account_pair">Abre la app de Spotify en un dispositivo de esta red Wi-Fi, toca el botón de dispositivos y elige %1$s. Solo hace falta una vez.</string>
     <string name="soloist_account_done">Vinculado como %1$s</string>
     <string name="soloist_error">Soloist dice: %1$s</string>
-    <string name="onboarding_engine_intro">Square puede reproducir Spotify con dos reproductores. librespot funciona al momento. Soloist es el reproductor oficial de Spotify, con audio sin pérdida, y se configura en pocos minutos.</string>
+    <string name="onboarding_engine_intro">Flixmode puede reproducir Spotify con dos reproductores. librespot funciona al momento. Soloist es el reproductor oficial de Spotify, con audio sin pérdida, y se configura en pocos minutos.</string>
     <string name="onboarding_engine_librespot">Listo ya, nada que configurar. Las descargas siempre lo usan.</string>
     <string name="onboarding_engine_soloist">El reproductor oficial de Spotify, audio sin pérdida. Necesita Premium, una clave y vincularlo una vez.</string>
     <string name="onboarding_engine_later">Puedes cambiar a Soloist más tarde en Ajustes › Reproducción › Audio.</string>
@@ -712,7 +710,7 @@
     <string name="soloist_setup">Configurar Soloist</string>
     <string name="jam_title">Jam</string>
     <string name="jam_start">Iniciar una Jam</string>
-    <string name="jam_start_note">Escuchad juntos en Square: quien se une añade canciones a la misma cola.</string>
+    <string name="jam_start_note">Escuchad juntos en Flixmode: quien se une añade canciones a la misma cola.</string>
     <string name="jam_needs_soloist">Las Jam funcionan con Soloist como reproductor.</string>
     <string name="jam_join">Unirse</string>
     <string name="jam_join_link">Enlace de una Jam</string>

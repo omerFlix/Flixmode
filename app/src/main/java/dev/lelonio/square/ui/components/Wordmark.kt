@@ -25,22 +25,16 @@ import dev.lelonio.square.R
 import dev.lelonio.square.ui.theme.Ink
 
 /**
- * The name, drawn rather than typeset.
+ * The Flixmode name, drawn rather than typeset.
  *
- * The icon is a square wave: one stroke width, right angles only, no curve
- * anywhere. No font shipped with Android says that — a bold sans still has
- * round bowls on S and Q and a diagonal on R — and pulling in a display face
- * for six letters costs more than the six letters do.
- *
- * So the letterforms are the same primitive as the icon: polylines on a 6×10
- * grid, orthogonal segments, square caps and joins. The Q's tail drops below
- * the baseline, which is the one thing that keeps it from reading as an O.
+ * Custom paths keep the eight-letter name crisp at the small sizes used beside
+ * the launcher mark. A compact 6×10 grid gives every letter the same weight.
  *
  * Sized by its height: the width follows from the grid, so callers give this a
  * height and let it measure itself.
  */
 @Composable
-fun SquareWordmark(
+fun FlixmodeWordmark(
     height: Dp,
     modifier: Modifier = Modifier,
     color: Color = Ink,
@@ -48,15 +42,15 @@ fun SquareWordmark(
     Canvas(
         modifier
             .height(height)
-            // 6 glyphs on a 9.5-unit advance, over a 12-unit box.
-            .width(height * (6f * 9.5f / 12f)),
+            // 8 glyphs on a 9.5-unit advance, over a 12-unit box.
+            .width(height * (8f * 9.5f / 12f)),
     ) {
         val unit = size.height / 12f
         // The stroke stays near one unit and the advance well over the glyph
         // width, or the counters close up and the word turns into a dark block.
         val stroke = unit * 1.15f
         val path = Path()
-        GLYPHS.forEachIndexed { index, lines ->
+        FLIXMODE_GLYPHS.forEachIndexed { index, lines ->
             val originX = index * 9.5f * unit + stroke / 2f
             lines.forEach { points ->
                 points.forEachIndexed { at, (gx, gy) ->
@@ -100,7 +94,7 @@ fun AppLockup(
             AppPlate(iconSize, plate)
         }
         Spacer(Modifier.width(iconSize * 0.32f))
-        SquareWordmark(nameHeight)
+        FlixmodeWordmark(nameHeight)
     }
 }
 
@@ -167,7 +161,7 @@ fun AppPlate(
  * own mark — so what is used is the wave alone, in the page's ink.
  *
  * Drawn from the same file the launcher art came from — see
- * `app/icon-src/wave-square.svg` — rather than from the stroked approximation
+ * `app/icon-src/flixmode.svg` — rather than from the stroked approximation
  * the themed launcher icon carries, which was a redrawing of it by hand and
  * showed at this size.
  */
@@ -181,30 +175,22 @@ fun AppGlyph(size: Dp, modifier: Modifier = Modifier, tint: Color = Ink) {
     )
 }
 
-/** S Q U A R E, as polylines on the grid described in [SquareWordmark]. */
-private val GLYPHS: List<List<List<Pair<Float, Float>>>> = listOf(
-    // S
-    listOf(listOf(6f to 0f, 0f to 0f, 0f to 5f, 6f to 5f, 6f to 10f, 0f to 10f)),
-    // Q: a closed box with the tail dropped out of the bottom right.
-    listOf(
-        listOf(0f to 0f, 6f to 0f, 6f to 10f, 0f to 10f, 0f to 0f),
-        listOf(4f to 8f, 4f to 12f),
-    ),
-    // U
-    listOf(listOf(0f to 0f, 0f to 10f, 6f to 10f, 6f to 0f)),
-    // A: the apex is a corner, not a point.
-    listOf(
-        listOf(0f to 10f, 0f to 0f, 6f to 0f, 6f to 10f),
-        listOf(0f to 6f, 6f to 6f),
-    ),
-    // R: the leg comes straight down instead of splaying.
-    listOf(
-        listOf(0f to 10f, 0f to 0f, 6f to 0f, 6f to 5f, 0f to 5f),
-        listOf(3f to 5f, 3f to 10f),
-    ),
+/** F L I X M O D E, drawn on the same grid as the launcher mark. */
+private val FLIXMODE_GLYPHS: List<List<List<Pair<Float, Float>>>> = listOf(
+    // F
+    listOf(listOf(6f to 0f, 0f to 0f, 0f to 10f), listOf(0f to 5f, 4f to 5f)),
+    // L
+    listOf(listOf(0f to 0f, 0f to 10f, 6f to 10f)),
+    // I
+    listOf(listOf(0f to 0f, 6f to 0f), listOf(3f to 0f, 3f to 10f), listOf(0f to 10f, 6f to 10f)),
+    // X
+    listOf(listOf(0f to 0f, 6f to 10f), listOf(6f to 0f, 0f to 10f)),
+    // M
+    listOf(listOf(0f to 10f, 0f to 0f, 3f to 5f, 6f to 0f, 6f to 10f)),
+    // O
+    listOf(listOf(0f to 0f, 6f to 0f, 6f to 10f, 0f to 10f, 0f to 0f)),
+    // D
+    listOf(listOf(0f to 0f, 5f to 0f, 6f to 1f, 6f to 9f, 5f to 10f, 0f to 10f, 0f to 0f)),
     // E
-    listOf(
-        listOf(6f to 0f, 0f to 0f, 0f to 10f, 6f to 10f),
-        listOf(0f to 5f, 4f to 5f),
-    ),
+    listOf(listOf(6f to 0f, 0f to 0f, 0f to 10f, 6f to 10f), listOf(0f to 5f, 4f to 5f)),
 )

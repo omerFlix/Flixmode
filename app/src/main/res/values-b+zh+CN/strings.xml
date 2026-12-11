@@ -130,7 +130,7 @@
     <string name="add_failed">%1$s 无法添加。如果播放列表不是你的，你无法修改它。</string>
     <string name="like_failed">无法添加到已喜欢歌曲。</string>
     <string name="unlike_failed">无法从已喜欢歌曲移除。</string>
-    <string name="permission_needed">Square 需要一个未授予的权限。在设置中重新连接账户。</string>
+    <string name="permission_needed">Flixmode 需要一个未授予的权限。在设置中重新连接账户。</string>
     <string name="remove_failed">%1$s 无法更改。请稍后再试。</string>
 
     <string name="play_on">在</string>
@@ -170,7 +170,6 @@
     <string name="developed_by">开发者</string>
     <string name="support_development">支持开发</string>
     <string name="help_feedback">帮助和反馈</string>
-    <string name="help_discussions">问题和想法</string>
     <string name="help_report_problem">报告问题</string>
     <string name="about">关于</string>
     <string name="version">版本</string>
@@ -231,14 +230,14 @@
     <string name="onboarding_step_of">第 %1$d 步，共 %2$d 步</string>
     <string name="onboarding_login_title">登录到 Spotify</string>
     <string name="onboarding_login_1">浏览器将在 Spotify 页面打开。你授权后，它会将你带回这里。</string>
-    <string name="onboarding_login_2">你的密码仅在 Spotify 自身页面输入：Square 从不看到它。</string>
+    <string name="onboarding_login_2">你的密码仅在 Spotify 自身页面输入：Flixmode 从不看到它。</string>
     <string name="onboarding_login_done">已登录</string>
     <string name="onboarding_key_title">创建你的密钥</string>
     <string name="onboarding_key_intro">搜索和推荐通过 Spotify API，需使用个人密钥。花费一分钟，免费，无需信用卡。</string>
     <string name="onboarding_open_dashboard">打开控制面板</string>
     <string name="onboarding_step_login">使用相同的 Spotify 账户登录。</string>
     <string name="onboarding_step_create">右上角，按“创建应用”。</string>
-    <string name="onboarding_step_names">应用名称和应用描述：随意填写，例如 Square。网站：留空。</string>
+    <string name="onboarding_step_names">应用名称和应用描述：随意填写，例如 Flixmode。网站：留空。</string>
     <string name="onboarding_step_redirect">重定向 URI：粘贴下方的行并按“添加”。确保它出现在字段下方的列表中，否则不会保存。</string>
     <string name="onboarding_step_api">在“计划使用哪些 API/SDK？”下勾选 Web API。</string>
     <string name="onboarding_step_terms">接受条款并按“保存”。</string>
@@ -297,7 +296,7 @@
     <string name="quality_low">低</string>
     <string name="quality_auto_note">自动模式从网络连接的估算值开始，之后根据音乐播放情况调整：曲目卡顿或启动缓慢时降低一档，连续几首加载迅速时再提高一档。</string>
     <string name="quality_restarts">更改此项会重新加载正在播放的内容。</string>
-    <string name="premium_required">Square 需要 Spotify 高级账户。免费账户可以登录，但 Spotify 不会向这样的客户端流媒体。</string>
+    <string name="premium_required">Flixmode 需要 Spotify 高级账户。免费账户可以登录，但 Spotify 不会向这样的客户端流媒体。</string>
     <string name="new_playlist">新建播放列表</string>
     <string name="rename">重命名</string>
     <string name="delete">删除</string>
@@ -334,10 +333,10 @@
     <string name="settings_group_appearance_summary">栏和字体</string>
     <string name="settings_group_system_summary">权限、电池和链接</string>
     <string name="settings_group_about_summary">许可和报告</string>
-    <string name="settings_group_help_summary">社区、讨论和问题</string>
+    <string name="settings_group_help_summary">通过电子邮件报告问题</string>
     <string name="settings_group_permissions_summary">应用向 Spotify 请求的内容</string>
     <string name="youtube_sign_in_required">仅在登录 YouTube Music 时才能播放此歌曲</string>
-    <string name="youtube_signed_in_unplayable">YouTube 仅向已登录账户播放此歌曲，Square 尚无法读取</string>
+    <string name="youtube_signed_in_unplayable">YouTube 仅向已登录账户播放此歌曲，Flixmode 尚无法读取</string>
     <string name="page_app_summary">语言、栏、系统和链接</string>
     <string name="page_downloads">下载和存储</string>
     <string name="storage_cleanup">正在清理</string>
@@ -348,9 +347,9 @@
     <string name="storage_caches">应用缓存</string>
     <string name="page_downloads_summary">手机上的内容和获取的内容</string>
     <string name="keep_playing_on_close">关闭应用后继续播放</string>
-    <string name="keep_playing_on_close_note">将 Square 从最近使用中滑出后音乐仍在播放。通知仍可停止它。</string>
+    <string name="keep_playing_on_close_note">将 Flixmode 从最近使用中滑出后音乐仍在播放。通知仍可停止它。</string>
     <string name="pause_for_other_apps">其他应用播放时暂停</string>
-    <string name="pause_for_other_apps_note">如果另一个应用接管声音，Square 会暂停。如果音乐在其自身上继续暂停，请关闭此项：它将在视频和语音消息上方播放。</string>
+    <string name="pause_for_other_apps_note">如果另一个应用接管声音，Flixmode 会暂停。如果音乐在其自身上继续暂停，请关闭此项：它将在视频和语音消息上方播放。</string>
     <string name="sponsor_block">跳过非音乐部分</string>
     <string name="sponsor_block_note">音乐视频中的片段、小品和说话，由 SponsorBlock 社区标记。仅发送视频 ID。</string>
     <string name="page_app_bar">底部栏</string>
@@ -371,7 +370,7 @@
     <string name="effect_quality_light_note">由手机负责处理。对旧设备更友好，但对瞬态（起音）的处理更粗糙。</string>
     <string name="liked_songs">已喜欢歌曲</string>
     <string name="local_files">本地文件</string>
-    <string name="local_files_needs_permission">允许后，Square 可以查看本手机上的音乐。</string>
+    <string name="local_files_needs_permission">允许后，Flixmode 可以查看本手机上的音乐。</string>
     <string name="local_files_allow">允许</string>
     <string name="pinned">置顶</string>
     <string name="pin">置顶</string>
@@ -425,7 +424,7 @@
     <string name="remove_download">移除下载</string>
     <string name="cancel_download">取消下载</string>
     <string name="playback_refused">Spotify 暂不允许歌曲播放。请几分钟后再试。如果持续发生，请退出并重新登录。</string>
-    <string name="playback_refused_account">Spotify 不允许此账户在类似 Square 的应用中播放歌曲。这不是应用能修复的问题；另一个高级账户可能可行。</string>
+    <string name="playback_refused_account">Spotify 不允许此账户在类似 Flixmode 的应用中播放歌曲。这不是应用能修复的问题；另一个高级账户可能可行。</string>
     <string name="downloaded">已下载</string>
     <string name="local_file">本地文件</string>
     <string name="downloading">正在下载</string>
@@ -520,7 +519,7 @@
     <string name="video_unavailable">官方视频无法播放：显示歌曲自身的视频。</string>
     <string name="added_to_queue">已添加到队列：%s</string>
     <string name="videos">视频</string>
-    <string name="device_this_app" translatable="false">%1$s (Square)</string>
+    <string name="device_this_app" translatable="false">%1$s (Flixmode)</string>
     <string name="web_playback_on">Spotify 不向此账户提供通过网页播放器播放歌曲所需的密钥。因此，使用这种播放方式时，Spotify Connect 和下载功能不可用。</string>
 
     <string name="web_sdk_title">Spotify Web Playback · 原型</string>
@@ -549,7 +548,7 @@
     <string name="web_sdk_play_error">播放器连接或播放失败。停止测试并重新连接。</string>
     <string name="web_sdk_failed">播放器不可用</string>
     <string name="web_sdk_recovery_title">开启 Spotify 播放</string>
-    <string name="web_sdk_recovery_explainer">Spotify 不会在 Square 的常规播放器中播放此账户的歌曲。Square 可以改用 Spotify 官方网络播放器，通过你的开发者应用登录。</string>
+    <string name="web_sdk_recovery_explainer">Spotify 不会在 Flixmode 的常规播放器中播放此账户的歌曲。Flixmode 可以改用 Spotify 官方网络播放器，通过你的开发者应用登录。</string>
     <string name="web_sdk_enable">启用播放</string>
     <string name="web_sdk_settings_title">备选 Spotify 播放</string>
     <string name="web_sdk_limits">使用此播放器时，交叉淡出、音频效果、卡拉OK、音质和下载不可用。</string>
@@ -582,17 +581,16 @@
 
     <string name="recap_title">你的音乐月度总结</string>
     <string name="recap_plays">%1$d 次播放</string>
-    <string name="recap_minutes">%1$d 分钟在 Square 中</string>
+    <string name="recap_minutes">%1$d 分钟在 Flixmode 中</string>
     <string name="recap_details">查看你的收藏</string>
     <string name="recap_hide">隐藏详情</string>
     <string name="recap_previous">上个月</string>
     <string name="recap_next">下个月</string>
     <string name="recap_tracks">最常播放的歌曲</string>
     <string name="recap_artists">最常播放的艺术家</string>
-    <string name="recap_partial">包含保存的聆听和最近的 Spotify 历史记录。较早或未同步的聆听可能缺失。分钟仅在 Square 中计量。</string>
+    <string name="recap_partial">包含保存的聆听和最近的 Spotify 历史记录。较早或未同步的聆听可能缺失。分钟仅在 Flixmode 中计量。</string>
     <string name="smart_shuffle">智能随机</string>
     <string name="smart_shuffle_unavailable">此播放列表暂时不可用智能随机。</string>
-    <string name="telegram_community">Telegram 社区</string>
     <string name="login_in_progress">正在登录 Spotify……</string>
     <string name="login_channel">正在登录</string>
     <string name="queue_now_playing">当前播放</string>
@@ -612,12 +610,12 @@
     <string name="new_release_followed_tag">来自你的艺术家</string>
     <string name="recap_song_of_month">本月歌曲</string>
     <string name="recap_stat_plays">播放</string>
-    <string name="recap_stat_minutes">分钟在 Square 中</string>
+    <string name="recap_stat_minutes">分钟在 Flixmode 中</string>
     <string name="recap_empty">本月暂无聆听。</string>
-    <string name="recap_partial_youtube">包含你在 Square 中播放的内容，以及 Square 打开期间的 YouTube Music 历史记录。来自其他应用和设备的播放记录仅供参考：YouTube 只提供日期，不提供具体时间。</string>
+    <string name="recap_partial_youtube">包含你在 Flixmode 中播放的内容，以及 Flixmode 打开期间的 YouTube Music 历史记录。来自其他应用和设备的播放记录仅供参考：YouTube 只提供日期，不提供具体时间。</string>
     <string name="widget_description">当前播放、其控件和你最近的播放列表</string>
     <string name="widget_nothing_playing">未播放</string>
-    <string name="widget_open_app">打开 Square</string>
+    <string name="widget_open_app">打开 Flixmode</string>
     <string name="animated_cover_source">来源</string>
     <string name="animated_cover_spotify">Spotify (Canvas)</string>
     <string name="animated_cover_apple">Apple Music</string>
@@ -647,7 +645,7 @@
     <string name="lyrics_uploaded_by">上传者</string>
     <string name="lyrics_made_by">制作者</string>
     <string name="spicy_lyrics_title">Spicy Lyrics</string>
-    <string name="spicy_lyrics_note">可选。填写自己的密钥后，Square 也会向 Spicy Lyrics 请求歌词，通常可精确到音节同步。密钥可在 Spicy Lyrics 网站上 Square 的页面获取。</string>
+    <string name="spicy_lyrics_note">可选。填写自己的密钥后，Flixmode 也会向 Spicy Lyrics 请求歌词，通常可精确到音节同步。密钥可在 Spicy Lyrics 网站上 Flixmode 的页面获取。</string>
     <string name="spicy_lyrics_key">Spicy Lyrics 密钥</string>
     <string name="spicy_lyrics_get_key">获取密钥</string>
     <string name="spicy_lyrics_remove">移除密钥</string>
@@ -665,7 +663,7 @@
     <string name="spotify_dj_talking">正在说话</string>
     <string name="link_copied_open_browser">无法打开浏览器。链接已复制：粘贴到那里。</string>
     <string name="youtube_signing_in">正在登录……</string>
-    <string name="youtube_sign_in_private">你的密码仅发送给 Google。Square 保留 Google 返回的会话。</string>
+    <string name="youtube_sign_in_private">你的密码仅发送给 Google。Flixmode 保留 Google 返回的会话。</string>
     <string name="equalizer">均衡器</string>
     <string name="page_equalizer_summary">每种耳机的一个曲线</string>
     <string name="eq_speaker">手机扬声器</string>
@@ -682,7 +680,7 @@
     <string name="eq_save_preset">另存为预设</string>
     <string name="eq_reset">重置为平坦</string>
     <string name="eq_hint">触摸并拖动频段</string>
-    <string name="eq_note">每种输出设备各自保留对应的曲线。连接其他耳机时，Square 会切换到相应曲线。提升多少，整体音量就相应降低多少，以避免削波。</string>
+    <string name="eq_note">每种输出设备各自保留对应的曲线。连接其他耳机时，Flixmode 会切换到相应曲线。提升多少，整体音量就相应降低多少，以避免削波。</string>
     <string name="eq_flat">平坦</string>
     <string name="eq_bass_boost">低音增强</string>
     <string name="eq_bass_reducer">低音削减</string>
@@ -711,7 +709,7 @@
     <string name="lyrics_folder_title">歌词文件</string>
     <string name="lyrics_folder_choose">选择你的音乐文件夹</string>
     <string name="lyrics_folder_forget">忘记文件夹</string>
-    <string name="lyrics_folder_note">Square 显示与歌曲同名的 .lrc 文件，就像 song.mp3 和 song.lrc 一样。从 Android 13 开始，它需要查看你音乐所在的文件夹。写入歌曲标签的歌词无需此权限即可读取。</string>
+    <string name="lyrics_folder_note">Flixmode 显示与歌曲同名的 .lrc 文件，就像 song.mp3 和 song.lrc 一样。从 Android 13 开始，它需要查看你音乐所在的文件夹。写入歌曲标签的歌词无需此权限即可读取。</string>
     <string name="youtube_expired_title">YouTube Music 会话已过期</string>
     <string name="youtube_expired_body">YouTube Music 不再接受当前登录信息。即使不登录，仍然可以打开页面；重新登录后即可访问你的主页和资料库。</string>
     <string name="stream_quality">流媒体音质</string>
@@ -730,7 +728,7 @@
     <string name="soloist_get_key">获取密钥</string>
     <string name="soloist_step_download">2. 下载 Soloist</string>
     <string name="soloist_download">下载 Soloist</string>
-    <string name="soloist_download_note">Soloist 来自 Spotify，约 13 MB。每个构建版本的有效期约为 90 天，Square 会自动获取下一个版本。</string>
+    <string name="soloist_download_note">Soloist 来自 Spotify，约 13 MB。每个构建版本的有效期约为 90 天，Flixmode 会自动获取下一个版本。</string>
     <string name="soloist_check_update">检查新版本</string>
     <string name="soloist_downloaded">已下载</string>
     <string name="soloist_expires">已下载，还可使用 %1$d 天</string>
@@ -743,7 +741,7 @@
     <string name="soloist_error">Soloist 提示：%1$s</string>
     <string name="soloist_failed">Soloist 无法持续运行，已改用 librespot 播放。Soloist 提示：%1$s</string>
     <string name="soloist_retry">重试 Soloist</string>
-    <string name="onboarding_engine_intro">Square 可用两种播放器之一来播放 Spotify。librespot 立即可用。Soloist 是 Spotify 官方的播放器，支持无损音频，需要几分钟设置。</string>
+    <string name="onboarding_engine_intro">Flixmode 可用两种播放器之一来播放 Spotify。librespot 立即可用。Soloist 是 Spotify 官方的播放器，支持无损音频，需要几分钟设置。</string>
     <string name="onboarding_engine_librespot">现在即可使用，无需设置。下载始终使用该引擎。</string>
     <string name="onboarding_engine_soloist">Spotify 官方播放器，支持无损音频。需要高级账户、密钥和一次登录。</string>
     <string name="onboarding_engine_later">你可以稍后在 设置 › 播放 › 声音 中切换到 Soloist。</string>
@@ -753,7 +751,7 @@
     <string name="setup_done">完成</string>
     <string name="jam_title">Jam「一起听」</string>
     <string name="jam_start">发起 Jam</string>
-    <string name="jam_start_note">在 Square 上一起听：每位参与者都可以向同一个播放队列添加歌曲。</string>
+    <string name="jam_start_note">在 Flixmode 上一起听：每位参与者都可以向同一个播放队列添加歌曲。</string>
     <string name="jam_needs_soloist">Jam 需要使用 Soloist 播放。</string>
     <string name="jam_join">加入</string>
     <string name="jam_join_link">Jam 链接</string>

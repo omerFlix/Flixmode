@@ -632,7 +632,7 @@ class AudioOutput {
             vocals.apply(data, sizeInBytes, channels, sampleRate, karaoke)
         }
 
-        val orbit = AudioEffects.eightD.value
+        val orbit = if (AudioEffects.eightD.value) 1f else 0f
         if (orbit > 0f) {
             eightD.apply(data, sizeInBytes, channels, sampleRate, orbit)
         }
@@ -681,7 +681,7 @@ class AudioOutput {
 
     /** Nothing the listener set changes the sound: no curve, no karaoke, no stretch, no room. */
     private fun effectsNeutral(): Boolean =
-        AudioEffects.karaoke.value == 0f && AudioEffects.eightD.value == 0f && AudioEffects.volumeBoost.value == 1f && speed == 1f && pitch == 1f &&
+        AudioEffects.karaoke.value == 0f && !AudioEffects.eightD.value && AudioEffects.volumeBoost.value == 1f && speed == 1f && pitch == 1f &&
             !equalizer.isActive && reverbAmount == 0f
 
     /**

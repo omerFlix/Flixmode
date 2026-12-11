@@ -95,7 +95,7 @@ object Report {
      */
     suspend fun build(context: Context, names: List<String>): File = withContext(Dispatchers.IO) {
         val text = buildString {
-            appendLine("Square ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}, ${BuildConfig.BUILD_TYPE})")
+            appendLine("Flixmode ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}, ${BuildConfig.BUILD_TYPE})")
             appendLine("${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
             appendLine("Written ${stamp(System.currentTimeMillis())}")
             appendLine()

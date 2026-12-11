@@ -107,8 +107,6 @@ import com.adamglin.phosphoricons.regular.Playlist
 import androidx.compose.foundation.layout.fillMaxHeight
 import com.adamglin.phosphoricons.regular.Trash
 import com.adamglin.phosphoricons.regular.HandHeart
-import com.adamglin.phosphoricons.regular.ChatsCircle
-import com.adamglin.phosphoricons.regular.TelegramLogo
 import com.adamglin.phosphoricons.regular.Bug
 import dev.lelonio.square.R
 import dev.lelonio.square.data.AppLanguages
@@ -907,14 +905,14 @@ fun SettingsScreen(
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .clickable { uriHandler.openUri(KOFI_URL) }
+                        .clickable { uriHandler.openUri(GITHUB_REPO_URL) }
                         .padding(horizontal = 18.dp, vertical = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(R.string.support_development), style = MaterialTheme.typography.titleMedium)
                         Text(
-                            KOFI_URL.removePrefix("https://"),
+                            GITHUB_REPO_URL.removePrefix("https://"),
                             style = MaterialTheme.typography.bodySmall,
                             color = InkDim,
                         )
@@ -941,7 +939,7 @@ fun SettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Text(
-                    "Square ${BuildConfig.VERSION_NAME}",
+                    "Flixmode ${BuildConfig.VERSION_NAME}",
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
                 )
@@ -975,29 +973,39 @@ fun SettingsScreen(
 
         if (shown == SettingsPage.About) groupHeading(Group.HELP, open = "help" in openGroups) { toggleGroup("help") }
 
-        // Where to take a question, an idea or a problem. Beside the report,
-        // which is what a problem needs attached: the whole errand on one
-        // page, rather than a web address to go and find.
+        // A problem opens an email draft addressed to the maintainer.
         if (shown == SettingsPage.About && "help" in openGroups) groupItem("help", Group.HELP) {
-            val uriHandler = LocalUriHandler.current
             Section(stringResource(R.string.help_feedback)) {
-                ActionRow(
-                    stringResource(R.string.telegram_community),
-                    destructive = false,
-                    icon = PhosphorIcons.Regular.TelegramLogo,
-                ) { uriHandler.openUri(TELEGRAM_COMMUNITY_URL) }
-                RowDivider()
-                ActionRow(
-                    stringResource(R.string.help_discussions),
-                    destructive = false,
-                    icon = PhosphorIcons.Regular.ChatsCircle,
-                ) { uriHandler.openUri(DISCUSSIONS_URL) }
-                RowDivider()
                 ActionRow(
                     stringResource(R.string.help_report_problem),
                     destructive = false,
                     icon = PhosphorIcons.Regular.Bug,
-                ) { uriHandler.openUri(NEW_ISSUE_URL) }
+                ) {
+                    val email = android.content.Intent(
+                        android.content.Intent.ACTION_SENDTO,
+                        android.net.Uri.fromParts("mailto", SUPPORT_EMAIL, null),
+                    ).putExtra(
+                        android.content.Intent.EXTRA_SUBJECT,
+                        context.getString(R.string.problem_email_subject),
+                    ).putExtra(
+                        android.content.Intent.EXTRA_TEXT,
+                        context.getString(R.string.problem_email_body_hint),
+                    )
+                    runCatching {
+                        context.startActivity(
+                            android.content.Intent.createChooser(
+                                email,
+                                context.getString(R.string.help_report_problem),
+                            ),
+                        )
+                    }.onFailure {
+                        android.widget.Toast.makeText(
+                            context,
+                            context.getString(R.string.email_app_missing),
+                            android.widget.Toast.LENGTH_LONG,
+                        ).show()
+                    }
+                }
             }
         }
 
@@ -1170,12 +1178,12 @@ private fun SettingsIndex(
                 // The support tile fills the gap a row of one would leave, and
                 // makes its own row when the pages divide evenly.
                 if (last && pair.size == 1) {
-                    SupportTile(Modifier.weight(1f)) { uriHandler.openUri(KOFI_URL) }
+                    SupportTile(Modifier.weight(1f)) { uriHandler.openUri(GITHUB_REPO_URL) }
                 }
             }
             if (last && pair.size == 2) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SupportTile(Modifier.weight(1f)) { uriHandler.openUri(KOFI_URL) }
+                    SupportTile(Modifier.weight(1f)) { uriHandler.openUri(GITHUB_REPO_URL) }
                     Spacer(Modifier.weight(1f))
                 }
             }
@@ -1276,7 +1284,7 @@ private fun StorageChart() {
 @Composable
 private fun IndexFooter() {
     Text(
-        "Square ${BuildConfig.VERSION_NAME}",
+        "Flixmode ${BuildConfig.VERSION_NAME}",
         style = MaterialTheme.typography.bodySmall,
         color = InkDim,
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
@@ -1302,7 +1310,7 @@ private fun SupportTile(modifier: Modifier = Modifier, onClick: () -> Unit) {
     Tile(
         icon = PhosphorIcons.Regular.HandHeart,
         title = stringResource(R.string.support_development),
-        summary = KOFI_URL.removePrefix("https://"),
+        summary = GITHUB_REPO_URL.removePrefix("https://"),
         modifier = modifier,
         onClick = onClick,
     )
@@ -2715,9 +2723,7 @@ private val LICENCES = listOf(
     "libgcc_s, libatomic (for Soloist)" to "GPL-3.0 with GCC Runtime Library Exception",
 )
 
-private const val GITHUB_USER = "Lelonio"
-private const val GITHUB_URL = "https://github.com/Lelonio"
-private const val KOFI_URL = "https://ko-fi.com/lelonio"
-private const val DISCUSSIONS_URL = "https://github.com/Lelonio/Square/discussions"
-private const val TELEGRAM_COMMUNITY_URL = "https://t.me/+SAOhZ4HTFpMwNDJk"
-private const val NEW_ISSUE_URL = "https://github.com/Lelonio/Square/issues/new/choose"
+private const val GITHUB_USER = "omerFlix"
+private const val GITHUB_URL = "https://github.com/omerFlix"
+private const val GITHUB_REPO_URL = "https://github.com/omerFlix/Flixmode"
+private const val SUPPORT_EMAIL = "o40886845@gmail.com"

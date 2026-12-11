@@ -51,16 +51,16 @@ object AudioEffects {
     private val _pitch = MutableStateFlow(1f)
     val pitch: StateFlow<Float> = _pitch.asStateFlow()
 
-    private val _eightD = MutableStateFlow(0f)
+    private val _eightD = MutableStateFlow(false)
 
-    /** How far the sound orbits the listener, 0 (off) to 1 (full width). */
-    val eightD: StateFlow<Float> = _eightD.asStateFlow()
+    /** Whether the sound circles the listener. */
+    val eightD: StateFlow<Boolean> = _eightD.asStateFlow()
 
-    fun setEightD(amount: Float) {
-        val wanted = amount.coerceIn(0f, 1f)
+    fun setEightD(enabled: Boolean) {
+        val wanted = enabled
         if (wanted == _eightD.value) return
         _eightD.value = wanted
-        prefs?.edit()?.putFloat(KEY_EIGHT_D, wanted)?.commit()
+        prefs?.edit()?.putBoolean(KEY_EIGHT_D, wanted)?.commit()
     }
 
     private val _volumeBoost = MutableStateFlow(1f)
@@ -107,7 +107,18 @@ object AudioEffects {
         _reverb.value = store.getFloat(KEY_REVERB, 0f)
         _speed.value = store.getFloat(KEY_SPEED, 1f)
         _pitch.value = store.getFloat(KEY_PITCH, 1f)
-        _eightD.value = store.getFloat(KEY_EIGHT_D, 0f).coerceIn(0f, 1f)
+        // Migrate the old percentage slider value to an on/off setting without
+        // discarding a listener's choice to have the effect enabled.
+        val savedEightD = store.all[KEY_EIGHT_D]
+        val eightDEnabled = when (savedEightD) {
+            is Boolean -> savedEightD
+            is Number -> savedEightD.toFloat() > 0f
+            else -> false
+        }
+        _eightD.value = eightDEnabled
+        if (savedEightD !is Boolean) {
+            store.edit().putBoolean(KEY_EIGHT_D, eightDEnabled).commit()
+        }
         _volumeBoost.value = store.getFloat(KEY_VOLUME_BOOST, 1f).coerceIn(1f, MAX_VOLUME_BOOST)
         _karaoke.value = store.getFloat(KEY_KARAOKE, 0f)
         android.util.Log.i(
