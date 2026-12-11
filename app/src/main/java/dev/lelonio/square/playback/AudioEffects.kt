@@ -57,7 +57,10 @@ object AudioEffects {
     val eightD: StateFlow<Float> = _eightD.asStateFlow()
 
     fun setEightD(amount: Float) {
-        _eightD.value = amount.coerceIn(0f, 1f)
+        val wanted = amount.coerceIn(0f, 1f)
+        if (wanted == _eightD.value) return
+        _eightD.value = wanted
+        prefs?.edit()?.putFloat(KEY_EIGHT_D, wanted)?.commit()
     }
 
     private val _volumeBoost = MutableStateFlow(1f)
@@ -66,7 +69,10 @@ object AudioEffects {
     val volumeBoost: StateFlow<Float> = _volumeBoost.asStateFlow()
 
     fun setVolumeBoost(gain: Float) {
-        _volumeBoost.value = gain.coerceIn(1f, MAX_VOLUME_BOOST)
+        val wanted = gain.coerceIn(1f, MAX_VOLUME_BOOST)
+        if (wanted == _volumeBoost.value) return
+        _volumeBoost.value = wanted
+        prefs?.edit()?.putFloat(KEY_VOLUME_BOOST, wanted)?.commit()
     }
 
     /** 2.5 is 250%. 300% is held back until the clipping handling is ready. */
@@ -101,6 +107,8 @@ object AudioEffects {
         _reverb.value = store.getFloat(KEY_REVERB, 0f)
         _speed.value = store.getFloat(KEY_SPEED, 1f)
         _pitch.value = store.getFloat(KEY_PITCH, 1f)
+        _eightD.value = store.getFloat(KEY_EIGHT_D, 0f).coerceIn(0f, 1f)
+        _volumeBoost.value = store.getFloat(KEY_VOLUME_BOOST, 1f).coerceIn(1f, MAX_VOLUME_BOOST)
         _karaoke.value = store.getFloat(KEY_KARAOKE, 0f)
         android.util.Log.i(
             "SpotAudio",
@@ -145,5 +153,7 @@ object AudioEffects {
     private const val KEY_REVERB = "reverb"
     private const val KEY_SPEED = "speed"
     private const val KEY_PITCH = "pitch"
+    private const val KEY_EIGHT_D = "eight_d"
+    private const val KEY_VOLUME_BOOST = "volume_boost"
     private const val KEY_KARAOKE = "karaoke"
 }
