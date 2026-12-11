@@ -84,7 +84,7 @@ jobs:
             certs=$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk")
             echo "$certs"
             digest=$(echo "$certs" | sed -n 's/^Signer.*certificate SHA-256 digest: //p' | head -n 1)
-            if [ "$digest" != "2a891e3f8d2397747843a7b62866b003d733c341f3f28371110d431d03f5169b" ]; then
+            if [ "$digest" != "41f8db3c3cc977dd382142ce85eea778e9b53d4caa3357c33fdb9d48faff7ce9" ]; then
               echo "::error::$abi signed with ${digest:-nothing}, not the release key"
               exit 1
             fi
