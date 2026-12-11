@@ -645,6 +645,8 @@
     <string name="eq_not_connected">Bağlı değil</string>
     <string name="eq_devices">Cihazlar</string>
     <string name="eq_curve">Eğri</string>
+    <string name="volume_boost">Ses artırma</string>
+    <string name="volume_boost_soon">300% yakında</string>
     <string name="eq_preamp">Ön yükseltme</string>
     <string name="eq_presets">Ön ayarlar</string>
     <string name="eq_save_preset">Ön ayar olarak kaydet</string>

@@ -1,0 +1,36 @@
+name: Sync upstream
+
+# Once a day, merges the original project (Lelonio/Square) into this repository,
+# so its fixes arrive here. A conflict stops the job; it is never forced through.
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Merge upstream
+        run: |
+          git config user.name "flixmode-sync"
+          git config user.email "sync@users.noreply.github.com"
+          git fetch https://github.com/Lelonio/Square.git HEAD
+          if git merge-base --is-ancestor FETCH_HEAD HEAD; then
+            echo "Already up to date with upstream"
+            exit 0
+          fi
+          if ! git merge --no-edit FETCH_HEAD; then
+            git merge --abort
+            echo "::error::Upstream changes conflict with local changes; merge by hand"
+            exit 1
+          fi
+          git push origin HEAD:${{ github.ref_name }}

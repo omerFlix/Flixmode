@@ -632,6 +632,13 @@ class AudioOutput {
             vocals.apply(data, sizeInBytes, channels, sampleRate, karaoke)
         }
 
+        val orbit = AudioEffects.eightD.value
+        if (orbit > 0f) {
+            eightD.apply(data, sizeInBytes, channels, sampleRate, orbit)
+        }
+
+        VolumeBoost.apply(data, sizeInBytes, AudioEffects.volumeBoost.value)
+
         // The platform does it below this app when the light path is chosen, so
         // the packets go out untouched and the rate is set on the track itself.
         if (lightEffects) {
@@ -674,7 +681,7 @@ class AudioOutput {
 
     /** Nothing the listener set changes the sound: no curve, no karaoke, no stretch, no room. */
     private fun effectsNeutral(): Boolean =
-        AudioEffects.karaoke.value == 0f && speed == 1f && pitch == 1f &&
+        AudioEffects.karaoke.value == 0f && AudioEffects.eightD.value == 0f && AudioEffects.volumeBoost.value == 1f && speed == 1f && pitch == 1f &&
             !equalizer.isActive && reverbAmount == 0f
 
     /**
@@ -856,6 +863,9 @@ class AudioOutput {
 
     /** The listener's curve for whatever is plugged in; see [Equalizer]. */
     private val equalizer = EqualizerFilter()
+
+    /** The orbit around the listener; see [EightDPanner]. */
+    private val eightD = EightDPanner()
 
     /** What the track was last told, so it is not told again every packet. */
     private var platformSpeed = 1f

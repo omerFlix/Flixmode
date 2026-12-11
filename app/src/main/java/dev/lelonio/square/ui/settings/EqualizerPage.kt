@@ -156,6 +156,33 @@ fun EqualizerPage(contentPadding: PaddingValues, header: @Composable () -> Unit)
                     )
                 }
                 SettingsDivider()
+                val boost by dev.lelonio.square.playback.AudioEffects.volumeBoost.collectAsStateWithLifecycle()
+                Column(Modifier.padding(horizontal = 18.dp, vertical = 8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            stringResource(R.string.volume_boost),
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            "${(boost * 100).toInt()}%",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = InkDim,
+                        )
+                    }
+                    PlainSlider(
+                        value = boost,
+                        range = 1f..dev.lelonio.square.playback.AudioEffects.MAX_VOLUME_BOOST,
+                        onChange = { dev.lelonio.square.playback.AudioEffects.setVolumeBoost(it) },
+                        modifier = Modifier.padding(top = 6.dp, bottom = 2.dp),
+                    )
+                    Text(
+                        stringResource(R.string.volume_boost_soon),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = InkDim,
+                    )
+                }
+                SettingsDivider()
                 Row(
                     Modifier
                         .fillMaxWidth()

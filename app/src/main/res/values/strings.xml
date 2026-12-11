@@ -155,6 +155,7 @@
     <string name="speed">Speed</string>
     <string name="pitch">Pitch</string>
     <string name="reverb">Reverb</string>
+    <string name="eight_d">8D</string>
     <string name="sleep_timer">Sleep timer</string>
     <string name="sleep_timer_minutes">%1$d min</string>
     <string name="sleep_timer_track_end">End of track</string>
@@ -708,6 +709,8 @@
     <string name="eq_devices">Devices</string>
     <string name="eq_curve">Curve</string>
     <string name="eq_preamp">Preamp</string>
+    <string name="volume_boost">Volume boost</string>
+    <string name="volume_boost_soon">300% coming soon</string>
     <string name="eq_presets">Presets</string>
     <string name="eq_save_preset">Save as preset</string>
     <string name="eq_reset">Reset to flat</string>

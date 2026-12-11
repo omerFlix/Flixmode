@@ -51,6 +51,27 @@ object AudioEffects {
     private val _pitch = MutableStateFlow(1f)
     val pitch: StateFlow<Float> = _pitch.asStateFlow()
 
+    private val _eightD = MutableStateFlow(0f)
+
+    /** How far the sound orbits the listener, 0 (off) to 1 (full width). */
+    val eightD: StateFlow<Float> = _eightD.asStateFlow()
+
+    fun setEightD(amount: Float) {
+        _eightD.value = amount.coerceIn(0f, 1f)
+    }
+
+    private val _volumeBoost = MutableStateFlow(1f)
+
+    /** Extra loudness on top of the track, 1 (as recorded) to [MAX_VOLUME_BOOST]. */
+    val volumeBoost: StateFlow<Float> = _volumeBoost.asStateFlow()
+
+    fun setVolumeBoost(gain: Float) {
+        _volumeBoost.value = gain.coerceIn(1f, MAX_VOLUME_BOOST)
+    }
+
+    /** 2.5 is 250%. 300% is held back until the clipping handling is ready. */
+    const val MAX_VOLUME_BOOST = 2.5f
+
     private val _karaoke = MutableStateFlow(0f)
 
     /**

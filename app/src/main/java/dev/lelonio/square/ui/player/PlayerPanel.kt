@@ -49,6 +49,7 @@ import dev.lelonio.square.ui.glass.LiquidBottomTabs
 import dev.lelonio.square.ui.glass.LiquidSlider
 import kotlin.math.ln
 import kotlin.math.pow
+import dev.lelonio.square.playback.AudioEffects
 import kotlin.math.roundToInt
 import com.adamglin.PhosphorIcons
 import com.adamglin.phosphoricons.Fill
@@ -371,6 +372,17 @@ internal fun EffectsPanel(
             backdrop = backdrop,
             onChange = onReverb,
             onReset = { onReverb(0f) },
+        )
+
+        val orbit by AudioEffects.eightD.collectAsStateWithLifecycle()
+        EffectSlider(
+            label = stringResource(R.string.eight_d),
+            value = orbit,
+            scale = LinearScale,
+            reading = { if (it <= 0f) off else "${(it * 100).roundToInt()}%" },
+            backdrop = backdrop,
+            onChange = AudioEffects::setEightD,
+            onReset = { AudioEffects.setEightD(0f) },
         )
 
         // How late the words come, for the headphones in use (#143): the
