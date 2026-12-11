@@ -9,6 +9,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import java.nio.ByteBuffer
+import java.nio.ByteOrder
 
 /**
  * Speed and pitch for the players that are not the Spotify engine.
@@ -224,6 +225,47 @@ class EqualizerAudioProcessor : BaseAudioProcessor() {
     }
 }
 
+/**
+ * Stereo orbit and extra gain for ExoPlayer outputs.
+ *
+ * The native Spotify sink applies these effects itself. YouTube Music and local
+ * files use Media3's sink, so they need the same work in its processor chain.
+ * This runs after the other processors, including any mixer-rate conversion.
+ */
+@OptIn(UnstableApi::class)
+class StereoEffectsAudioProcessor : BaseAudioProcessor() {
+
+    private val panner = EightDPanner()
+
+    override fun onConfigure(
+        inputAudioFormat: AudioProcessor.AudioFormat,
+    ): AudioProcessor.AudioFormat {
+        if (inputAudioFormat.encoding != C.ENCODING_PCM_16BIT) {
+            throw AudioProcessor.UnhandledAudioFormatException(inputAudioFormat)
+        }
+        return inputAudioFormat
+    }
+
+    override fun queueInput(inputBuffer: ByteBuffer) {
+        val size = inputBuffer.remaining()
+        if (size == 0) return
+
+        val out = replaceOutputBuffer(size).order(ByteOrder.LITTLE_ENDIAN)
+        val start = out.position()
+        out.put(inputBuffer)
+        out.position(start)
+
+        val channels = inputAudioFormat.channelCount
+        val sampleRate = inputAudioFormat.sampleRate
+        val orbit = AudioEffects.eightD.value
+        if (orbit > 0f) panner.apply(out, size, channels, sampleRate, orbit)
+        VolumeBoost.apply(out, size, AudioEffects.volumeBoost.value)
+
+        out.position(start)
+        out.limit(start + size)
+    }
+}
+
 @OptIn(UnstableApi::class)
 class BungeeProcessorChain(
     private val bungee: BungeeAudioProcessor = BungeeAudioProcessor(),
@@ -237,7 +279,10 @@ class BungeeProcessorChain(
 
     private val equalizer = EqualizerAudioProcessor()
 
-    override fun getAudioProcessors(): Array<AudioProcessor> = arrayOf(vocals, bungee, equalizer, *after)
+    private val stereoEffects = StereoEffectsAudioProcessor()
+
+    override fun getAudioProcessors(): Array<AudioProcessor> =
+        arrayOf(vocals, bungee, equalizer, *after, stereoEffects)
 
     override fun applyPlaybackParameters(
         playbackParameters: PlaybackParameters,
