@@ -719,8 +719,12 @@ object NativeBridge {
      *
      * @param bitrateKbps the quality to ask for; 96, 160 or 320
      */
-    fun downloadTrack(trackUri: String, bitrateKbps: Int): String =
-        nativeDownloadTrack(trackUri, bitrateKbps)
+    fun downloadTrack(trackUri: String, bitrateKbps: Int): String {
+        check(dev.lelonio.square.BuildConfig.MEDIA_DOWNLOADS_ENABLED) {
+            "Media downloads are disabled in this distribution."
+        }
+        return nativeDownloadTrack(trackUri, bitrateKbps)
+    }
 
     /**
      * The sidecar of a downloaded track as JSON, or the string `null` when the

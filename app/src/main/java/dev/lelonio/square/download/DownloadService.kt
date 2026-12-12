@@ -51,6 +51,10 @@ class DownloadService : android.app.Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (!dev.lelonio.square.BuildConfig.MEDIA_DOWNLOADS_ENABLED) {
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
         if (intent?.action == ACTION_STOP) {
             container.downloadQueue.stop()
             stop()
@@ -223,6 +227,7 @@ class DownloadService : android.app.Service() {
          * wakes its queue, which was going to ask the store again anyway.
          */
         fun start(context: Context) {
+            if (!dev.lelonio.square.BuildConfig.MEDIA_DOWNLOADS_ENABLED) return
             val intent = Intent(context, DownloadService::class.java)
             runCatching {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

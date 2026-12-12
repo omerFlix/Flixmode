@@ -132,12 +132,19 @@ class SquareApplication : Application(), ImageLoaderFactory {
         // back before anything reads it. Collected rather than read once: it is
         // the one input to OfflineMode that can change without the service
         // being involved.
-        kotlinx.coroutines.CoroutineScope(
-            kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default,
-        ).launch {
-            downloadSettings.offlineMode.collect(
-                dev.lelonio.square.playback.OfflineMode::setManual,
-            )
+        if (BuildConfig.UPTODOWN_BUILD) {
+            // This distribution has no saved streaming-service downloads, so
+            // it cannot restore the old manual offline-only switch.
+            downloadSettings.setOfflineMode(false)
+            dev.lelonio.square.playback.OfflineMode.setManual(false)
+        } else {
+            kotlinx.coroutines.CoroutineScope(
+                kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default,
+            ).launch {
+                downloadSettings.offlineMode.collect(
+                    dev.lelonio.square.playback.OfflineMode::setManual,
+                )
+            }
         }
 
         // Whether Spotify goes through the official SDK depends on the source

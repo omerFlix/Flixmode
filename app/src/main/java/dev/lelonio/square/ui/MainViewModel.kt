@@ -2938,6 +2938,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * Online only, and quietly: a failure here means a tile stays drawn.
      */
     private fun keepPageCovers() = viewModelScope.launch {
+        if (!dev.lelonio.square.BuildConfig.MEDIA_DOWNLOADS_ENABLED) return@launch
         if (dev.lelonio.square.playback.OfflineMode.active.value) return@launch
         val owners = container.downloads.owners.value.keys
         if (owners.isEmpty()) return@launch
@@ -2963,6 +2964,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * and only when there is really something to fetch.
      */
     private fun catchUpDownloads() = viewModelScope.launch {
+        if (!dev.lelonio.square.BuildConfig.MEDIA_DOWNLOADS_ENABLED) return@launch
         if (dev.lelonio.square.playback.OfflineMode.active.value) return@launch
         val wanting = withContext(Dispatchers.IO) {
             runCatching { container.downloadQueue.anythingMissing() }.getOrDefault(false)
@@ -2971,6 +2973,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private suspend fun offlineLibrary(): UiState.Ready? {
+        if (!dev.lelonio.square.BuildConfig.MEDIA_DOWNLOADS_ENABLED) return null
         container.downloads.load()
         val owners = container.downloads.owners.value
         // A list kept without a label of its own (Liked Songs kept from the
@@ -3022,22 +3025,22 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /**
      * The phone's own music and downloaded music, at the head of whichever library is on screen.
      */
-    private fun withLocalFiles(playlists: List<CatalogPlaylist>): List<CatalogPlaylist> =
-        listOf(
-            CatalogPlaylist(
+    private fun withLocalFiles(playlists: List<CatalogPlaylist>): List<CatalogPlaylist> = buildList {
+        add(CatalogPlaylist(
                 uri = LocalLibrary.CONTEXT_URI,
                 name = string(R.string.local_files),
                 artworkUrl = LocalLibrary.COVER,
-            ),
-            CatalogPlaylist(
+            ))
+        if (dev.lelonio.square.BuildConfig.MEDIA_DOWNLOADS_ENABLED) add(CatalogPlaylist(
                 uri = DownloadStore.SINGLES,
                 name = string(R.string.downloaded_tracks),
                 artworkUrl = dev.lelonio.square.ui.components.DOWNLOADS_COVER,
-            ),
-        ) + dev.lelonio.square.data.PlaylistCovers.apply(
+            ))
+        addAll(dev.lelonio.square.data.PlaylistCovers.apply(
             playlists.filterNot { it.uri == DownloadStore.SINGLES || it.uri == LocalLibrary.CONTEXT_URI },
         )
-            .distinctBy { it.uri }
+            .distinctBy { it.uri })
+    }
 
     /** Covers already looked up, so a second visit to the home page is free. */
     private val coverCache = mutableMapOf<String, String>()
@@ -4058,7 +4061,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }
 
-            if (syncResult.isSuccess && container.downloadSettings.downloadLikedSongs.value) {
+            if (dev.lelonio.square.BuildConfig.MEDIA_DOWNLOADS_ENABLED &&
+                syncResult.isSuccess && container.downloadSettings.downloadLikedSongs.value
+            ) {
                 if (nowLiked) {
                     // Nothing to fetch it with while the official SDK plays.
                     if (!dev.lelonio.square.playback.websdk.WebSdkRecovery.inUse.value) {
@@ -4222,6 +4227,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * has nobody to tell.
      */
     private fun startRequestedDownloads() {
+        if (!dev.lelonio.square.BuildConfig.MEDIA_DOWNLOADS_ENABLED) return
         val app = getApplication<android.app.Application>()
         if (container.downloadQueue.waitsForWifi()) {
             android.widget.Toast.makeText(
@@ -4248,6 +4254,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * and only leaves when the last of them lets go of it.
      */
     fun toggleDownload(page: PlaylistState) {
+        if (!dev.lelonio.square.BuildConfig.MEDIA_DOWNLOADS_ENABLED) return
         val uri = page.uri ?: return
         if (page.tracks.isEmpty()) return
         viewModelScope.launch {
@@ -4299,6 +4306,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * that came back empty, there is nothing to say the playlist changed.
      */
     private fun followKept(uri: String, tracks: List<CatalogTrack>) {
+        if (!dev.lelonio.square.BuildConfig.MEDIA_DOWNLOADS_ENABLED) return
         val kept = container.downloads.owners.value[uri] ?: return
         if (tracks.isEmpty() || dev.lelonio.square.playback.OfflineMode.active.value) return
         val now = tracks.map { it.uri }
@@ -4325,6 +4333,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * read in full.
      */
     private fun followKeptYouTube() = viewModelScope.launch {
+        if (!dev.lelonio.square.BuildConfig.MEDIA_DOWNLOADS_ENABLED) return@launch
         delay(KEPT_SYNC_DELAY_MS)
         container.downloads.ensureLoaded()
         if (dev.lelonio.square.playback.OfflineMode.active.value) return@launch
@@ -4355,6 +4364,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * playlist it also belongs to was let go of.
      */
     fun toggleTrackDownload(track: CatalogTrack) {
+        if (!dev.lelonio.square.BuildConfig.MEDIA_DOWNLOADS_ENABLED) return
         viewModelScope.launch {
             val singles = container.downloads.owners.value[DownloadStore.SINGLES].orEmpty()
             if (track.uri in singles) {
@@ -4398,6 +4408,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun clearDownloads() {
+        if (!dev.lelonio.square.BuildConfig.MEDIA_DOWNLOADS_ENABLED) return
         viewModelScope.launch {
             container.downloads.progress.value.keys.forEach {
                 runCatching { dev.lelonio.square.download.YouTubeDownloads.stop(it) }
@@ -4407,6 +4418,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun retryFailedDownloads() {
+        if (!dev.lelonio.square.BuildConfig.MEDIA_DOWNLOADS_ENABLED) return
         viewModelScope.launch {
             container.downloads.retryFailed()
             startRequestedDownloads()
@@ -5411,6 +5423,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Whether the active source's pages and songs can be kept on the phone. */
     fun canKeep(uri: String?): Boolean {
+        if (!dev.lelonio.square.BuildConfig.MEDIA_DOWNLOADS_ENABLED) return false
         val it = uri ?: return false
         val backend = container.activeBackend
         return backend.owns(it) && when (backend.id) {

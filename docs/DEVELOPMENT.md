@@ -76,6 +76,17 @@ Then:
 ./gradlew :app:assembleDebug
 ```
 
+For the store-specific build, which disables downloads from music services,
+hides those controls and disables GitHub self-updates, build:
+
+```bash
+./gradlew :app:assembleUptodown
+```
+
+This build must be signed with the same release key as other Flixmode APKs.
+Keep its version updated through the store; do not use the regular GitHub APK
+as an update for this variant.
+
 The `cargoBuild` task cross-compiles the core and copies the `.so` files into
 `app/src/main/jniLibs`. To iterate faster, cut `nativeAbis` in
 `app/build.gradle.kts` down to `arm64-v8a`.

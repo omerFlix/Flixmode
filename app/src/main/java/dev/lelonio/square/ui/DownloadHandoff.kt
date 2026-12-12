@@ -80,6 +80,7 @@ fun downloaderInstalled(context: Context): Boolean =
  * rather than falling back. The resolve is what makes the direct path safe.
  */
 fun sendForDownload(context: Context, url: String) {
+    if (!dev.lelonio.square.BuildConfig.MEDIA_DOWNLOADS_ENABLED) return
     val share = Intent(Intent.ACTION_SEND)
         .setType("text/plain")
         .putExtra(Intent.EXTRA_TEXT, url)
