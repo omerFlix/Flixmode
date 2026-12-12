@@ -2259,9 +2259,7 @@ fun SquareApp(
                                     // times a second while a playlist is being
                                     // fetched, and a new map is a new list.
                                     trackDownload = { track ->
-                                        if (!dev.lelonio.square.BuildConfig.MEDIA_DOWNLOADS_ENABLED) {
-                                            dev.lelonio.square.data.DownloadState.None
-                                        } else when {
+                                        when {
                                             track.uri in downloadedFiles ->
                                                 dev.lelonio.square.data.DownloadState.Done
                                             downloadProgress[track.uri] != null ->
@@ -2359,8 +2357,7 @@ fun SquareApp(
                                     // engine, YouTube Music's as files of their
                                     // own. With no network the button would only
                                     // ever queue work that cannot start.
-                                    canDownload = dev.lelonio.square.BuildConfig.MEDIA_DOWNLOADS_ENABLED &&
-                                        viewModel.canKeep(page.uri) && !offlineNow,
+                                    canDownload = viewModel.canKeep(page.uri) && !offlineNow,
                                     onToggleFollow = viewModel::toggleFollowArtist,
                                     onToggleLatestSaved = viewModel::toggleLatestSaved,
                                     onToggleSaved = viewModel::toggleSaved,
@@ -3714,9 +3711,7 @@ fun SquareApp(
                         // The whole playlist in one link. yt-dlp and the apps
                         // built on it expand a playlist URL themselves, so this
                         // is the entire "download an album" feature.
-                        if (dev.lelonio.square.BuildConfig.MEDIA_DOWNLOADS_ENABLED &&
-                            backend == dev.lelonio.square.backend.BackendId.YOUTUBE_MUSIC
-                        ) {
+                        if (backend == dev.lelonio.square.backend.BackendId.YOUTUBE_MUSIC) {
                             val label = if (downloaderInstalled(context)) {
                                 stringResource(R.string.download_with)
                             } else {
@@ -3742,8 +3737,7 @@ fun SquareApp(
                         // is what this reads: the same sheet opens over a
                         // library row, where there is a name and nothing to
                         // fetch yet.
-                        val keepable = dev.lelonio.square.BuildConfig.MEDIA_DOWNLOADS_ENABLED &&
-                            viewModel.canKeep(shownPlaylist.uri) &&
+                        val keepable = viewModel.canKeep(shownPlaylist.uri) &&
                             playlist.uri == shownPlaylist.uri &&
                             playlist.tracks.isNotEmpty() &&
                             // An artist page has no keep button of its own: its
@@ -3977,8 +3971,7 @@ fun SquareApp(
                         // worse than no row.
                         val onItsOwn = menu.track.uri in downloadSingles
                         val here = menu.track.uri in downloadedFiles
-                        if (dev.lelonio.square.BuildConfig.MEDIA_DOWNLOADS_ENABLED &&
-                            viewModel.canKeep(menu.track.uri) &&
+                        if (viewModel.canKeep(menu.track.uri) &&
                             (onItsOwn || (!here && !offlineNow))
                         ) {
                             val kept = onItsOwn
@@ -4037,9 +4030,7 @@ fun SquareApp(
                         // YouTube only. A Spotify link handed to a downloader
                         // is a link it cannot do anything with, so offering the
                         // action there would be offering a failure.
-                        if (dev.lelonio.square.BuildConfig.MEDIA_DOWNLOADS_ENABLED &&
-                            backend == dev.lelonio.square.backend.BackendId.YOUTUBE_MUSIC
-                        ) {
+                        if (backend == dev.lelonio.square.backend.BackendId.YOUTUBE_MUSIC) {
                             // Says which app it will open, and says the other
                             // thing when there is no app to open: a row that
                             // promised a download and delivered a web page
@@ -4118,9 +4109,7 @@ fun SquareApp(
                 // Here rather than at the top of the app: a sheet made of
                 // glass has to be drawn where there is a layer to refract, and
                 // this is the layer the other sheets use.
-                if (!dev.lelonio.square.BuildConfig.UPTODOWN_BUILD) {
-                    UpdatePrompt(overlayBackdrop, onOpenChange = { updateOpen = it })
-                }
+                UpdatePrompt(overlayBackdrop, onOpenChange = { updateOpen = it })
 
                 AddToPlaylistSheet(
                     state = addToPlaylist,

@@ -70,7 +70,6 @@ object YouTubeDownloads {
 
     /** The videos whose audio is on the phone, by id; empty before [init]. */
     fun keptIds(): Set<String> =
-        if (!dev.lelonio.square.BuildConfig.MEDIA_DOWNLOADS_ENABLED) emptySet() else
         kept?.listFiles()
             ?.filter { it.extension != PARTIAL }
             ?.mapTo(HashSet()) { it.nameWithoutExtension }
@@ -78,7 +77,6 @@ object YouTubeDownloads {
 
     /** The finished file for a song, or null when it is not on the phone. */
     fun fileFor(context: Context, trackUri: String): File? {
-        if (!dev.lelonio.square.BuildConfig.MEDIA_DOWNLOADS_ENABLED) return null
         if (!YouTubeBackend.isSong(trackUri)) return null
         val id = YouTubeBackend.videoIdOfUri(trackUri)
         return directory(context).listFiles()?.firstOrNull {
@@ -116,9 +114,6 @@ object YouTubeDownloads {
         trackUri: String,
         onProgress: (Float) -> Unit,
     ): DownloadStore.FileRecord = withContext(Dispatchers.IO) {
-        check(dev.lelonio.square.BuildConfig.MEDIA_DOWNLOADS_ENABLED) {
-            "Media downloads are disabled in this distribution."
-        }
         cancelled.remove(trackUri)
         YouTubeStreams.ensureNewPipe()
         val id = YouTubeBackend.videoIdOfUri(trackUri)

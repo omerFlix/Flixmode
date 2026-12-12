@@ -186,12 +186,6 @@ fun SettingsScreen(
      */
     var open by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
 
-    LaunchedEffect(open) {
-        if (open == SettingsPage.Downloads && !dev.lelonio.square.BuildConfig.MEDIA_DOWNLOADS_ENABLED) {
-            open = null
-        }
-    }
-
     // The back gesture closes the page first and leaves the settings second,
     // which is the order the screen is read in.
     BackHandler(enabled = open != null) { open = null }
@@ -295,10 +289,6 @@ fun SettingsScreen(
         },
         label = "settingsPage",
     ) { shown ->
-    if (shown == SettingsPage.Downloads && !dev.lelonio.square.BuildConfig.MEDIA_DOWNLOADS_ENABLED) {
-        heading(null)
-        return@AnimatedContent
-    }
     if (shown == SettingsPage.Equalizer) {
         EqualizerPage(
             contentPadding = contentPadding,
@@ -953,19 +943,17 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
                 )
-                if (!BuildConfig.UPTODOWN_BUILD) {
-                    Text(
-                        BuildConfig.BUILD_TYPE,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = InkDim,
-                    )
-                }
+                Text(
+                    BuildConfig.BUILD_TYPE,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = InkDim,
+                )
             }
         }
 
         // The update on its own, never folded away: the one thing on this
         // page somebody comes to do rather than to read.
-        if (shown == SettingsPage.About && !dev.lelonio.square.BuildConfig.UPTODOWN_BUILD) item("update") {
+        if (shown == SettingsPage.About) item("update") {
             Section(null) {
                 UpdateRow(askToInstall)
             }
@@ -1181,10 +1169,7 @@ private fun SettingsIndex(
         // it is an offer rather than a setting — asking louder than that would
         // be asking on a screen somebody opened to change something.
         val uriHandler = LocalUriHandler.current
-        val pages = SettingsPage.entries.filter {
-            it != SettingsPage.Account &&
-                (dev.lelonio.square.BuildConfig.MEDIA_DOWNLOADS_ENABLED || it != SettingsPage.Downloads)
-        }
+        val pages = SettingsPage.entries.filter { it != SettingsPage.Account }
         val rows = pages.chunked(2)
         rows.forEachIndexed { index, pair ->
             val last = index == rows.lastIndex

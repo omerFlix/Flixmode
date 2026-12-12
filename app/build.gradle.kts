@@ -59,12 +59,10 @@ android {
         minSdk = 26
         // soloist-android spike: 28 lets the app execute what it downloads.
         targetSdk = 35
-        versionCode = 84
-        versionName = "2.13.4"
+        versionCode = 83
+        versionName = "2.13.3"
         buildConfigField("boolean", "VERBOSE_LOG", "false")
         buildConfigField("boolean", "GLASS_FLAGS", "false")
-        buildConfigField("boolean", "MEDIA_DOWNLOADS_ENABLED", "true")
-        buildConfigField("boolean", "UPTODOWN_BUILD", "false")
 
         // Bungee only for the ABIs that ship; see the splits below.
         externalNativeBuild {
@@ -149,19 +147,6 @@ android {
             // key than the copy already on the phone cannot replace it, and
             // uninstalling first would take the login and the saved queue with
             // it every time.
-            signingConfig = signingConfigs.findByName("release")
-                ?: signingConfigs.getByName("debug")
-        }
-
-        /**
-         * Store-specific build without downloading music from streaming
-         * services. Keep the regular GitHub build's behavior unchanged.
-         */
-        create("uptodown") {
-            initWith(getByName("release"))
-            matchingFallbacks += listOf("release")
-            buildConfigField("boolean", "MEDIA_DOWNLOADS_ENABLED", "false")
-            buildConfigField("boolean", "UPTODOWN_BUILD", "true")
             signingConfig = signingConfigs.findByName("release")
                 ?: signingConfigs.getByName("debug")
         }

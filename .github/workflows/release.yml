@@ -61,9 +61,8 @@ jobs:
           } > keystore.properties
 
       - name: Build
-        # Standard GitHub build plus the store variant without service-media
-        # downloads. Every ABI and the universal APK: see allAbis in app/build.gradle.kts.
-        run: ./gradlew :app:assembleRelease :app:assembleUptodown -Psquare.allAbis=true --stacktrace
+        # Every ABI and the universal APK: see allAbis in app/build.gradle.kts.
+        run: ./gradlew :app:assembleRelease -Psquare.allAbis=true --stacktrace
 
       # Without the right key an update does not install over the app people
       # already have, and the build would not say so: a missing keystore falls
@@ -81,21 +80,15 @@ jobs:
         run: |
           set -o pipefail
           for abi in arm64-v8a armeabi-v7a universal; do
-            for kind in release uptodown; do
-              apk="app/build/outputs/apk/$kind/app-$abi-$kind.apk"
-              certs=$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk")
-              echo "$certs"
-              digest=$(echo "$certs" | sed -n 's/^Signer.*certificate SHA-256 digest: //p' | head -n 1)
-              if [ "$digest" != "41f8db3c3cc977dd382142ce85eea778e9b53d4caa3357c33fdb9d48faff7ce9" ]; then
-                echo "::error::$kind/$abi signed with ${digest:-nothing}, not the release key"
-                exit 1
-              fi
-              if [ "$kind" = release ]; then
-                cp "$apk" "square-${{ steps.version.outputs.name }}-$abi.apk"
-              else
-                cp "$apk" "flixmode-${{ steps.version.outputs.name }}-uptodown-$abi.apk"
-              fi
-            done
+            apk=app/build/outputs/apk/release/app-$abi-release.apk
+            certs=$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk")
+            echo "$certs"
+            digest=$(echo "$certs" | sed -n 's/^Signer.*certificate SHA-256 digest: //p' | head -n 1)
+            if [ "$digest" != "41f8db3c3cc977dd382142ce85eea778e9b53d4caa3357c33fdb9d48faff7ce9" ]; then
+              echo "::error::$abi signed with ${digest:-nothing}, not the release key"
+              exit 1
+            fi
+            cp "$apk" "square-${{ steps.version.outputs.name }}-$abi.apk"
           done
 
       - name: Draft release
@@ -113,11 +106,7 @@ jobs:
             gh release create "$GITHUB_REF_NAME" "$name-arm64-v8a.apk" --draft \
               --title "${{ steps.version.outputs.name }}" --notes ""
           fi
-          gh release upload "$GITHUB_REF_NAME" \
-            "$name-armeabi-v7a.apk" "$name-universal.apk" \
-            "flixmode-${{ steps.version.outputs.name }}-uptodown-arm64-v8a.apk" \
-            "flixmode-${{ steps.version.outputs.name }}-uptodown-armeabi-v7a.apk" \
-            "flixmode-${{ steps.version.outputs.name }}-uptodown-universal.apk" --clobber
+          gh release upload "$GITHUB_REF_NAME" "$name-armeabi-v7a.apk" "$name-universal.apk" --clobber
 
       - uses: actions/upload-artifact@v7
         if: github.ref_type != 'tag'
