@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080d0b">
+  <meta name="description" content="Flixmode Android müzik uygulamasını indirin. En son sürüm, uyumlu APK seçenekleri ve kurulum adımları.">
+  <title>Flixmode — Müziğin, senin akışın</title>
+  <link rel="icon" type="image/png" href="flixmode-icon.png">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #080d0b;
+      --panel: #101915;
+      --panel-soft: #14201a;
+      --line: rgba(214, 255, 230, .12);
+      --text: #eff8f1;
+      --muted: #a2b4a7;
+      --green: #76f0a4;
+      --green-dark: #163c28;
+      --max: 1120px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: radial-gradient(ellipse at 77% 7%, rgba(64, 182, 110, .12), transparent 34rem), var(--bg);
+      color: var(--text);
+      font: 16px/1.6 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    a { color: inherit; }
+    a:focus-visible { outline: 3px solid var(--green); outline-offset: 4px; }
+    .wrap { width: min(var(--max), calc(100% - 40px)); margin-inline: auto; }
+    .topbar { height: 82px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
+    .brand { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; font-size: 1.08rem; font-weight: 760; letter-spacing: -.03em; }
+    .brand img { width: 42px; height: 42px; border-radius: 13px; }
+    .brand span { color: var(--green); }
+    .nav { display: flex; align-items: center; gap: 26px; color: var(--muted); font-size: .92rem; }
+    .nav a { text-decoration: none; }
+    .nav a:hover { color: var(--text); }
+    .hero { min-height: 590px; display: grid; grid-template-columns: 1.1fr .9fr; align-items: center; gap: 58px; padding-block: 76px; }
+    .eyebrow { display: inline-flex; gap: 9px; align-items: center; color: var(--green); font-size: .8rem; font-weight: 750; letter-spacing: .16em; text-transform: uppercase; }
+    .eyebrow::before { content: ""; width: 24px; height: 1px; background: currentColor; }
+    h1 { max-width: 720px; margin: 20px 0 18px; font-size: clamp(3rem, 7.7vw, 6.3rem); line-height: .99; letter-spacing: -.075em; }
+    h1 em { color: var(--green); font-style: normal; }
+    .lead { max-width: 590px; margin: 0; color: var(--muted); font-size: clamp(1.05rem, 2vw, 1.2rem); }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 13px; margin-top: 32px; }
+    .button { min-height: 52px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 0 20px; border: 1px solid var(--line); border-radius: 14px; background: #111a15; color: var(--text); font-weight: 700; text-decoration: none; transition: transform .18s ease, border-color .18s ease, background .18s ease; }
+    .button:hover { transform: translateY(-2px); border-color: rgba(118, 240, 164, .6); }
+    .button.primary { border-color: var(--green); background: var(--green); color: #08140c; }
+    .button.primary:hover { background: #9af6ba; }
+    .subnote { margin-top: 14px; color: #82968a; font-size: .82rem; }
+    .visual { min-height: 370px; display: grid; place-items: center; position: relative; isolation: isolate; }
+    .orb { position: absolute; z-index: -1; width: min(29vw, 340px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgba(118, 240, 164, .17), rgba(38, 113, 67, .07) 52%, transparent 72%); filter: blur(5px); }
+    .visual-card { width: min(100%, 355px); padding: 28px; border: 1px solid rgba(214, 255, 230, .18); border-radius: 28px; background: linear-gradient(145deg, rgba(25, 39, 31, .92), rgba(12, 19, 15, .96)); box-shadow: 0 30px 90px rgba(0,0,0,.38), inset 0 1px rgba(255,255,255,.06); transform: rotate(3deg); }
+    .visual-head { display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: .82rem; }
+    .live { width: 8px; height: 8px; margin-right: 7px; display: inline-block; border-radius: 99px; background: var(--green); box-shadow: 0 0 16px var(--green); }
+    .visual-logo { display: block; width: 92px; height: 92px; margin: 38px auto 22px; border-radius: 26px; box-shadow: 0 0 46px rgba(118,240,164,.14); }
+    .track { text-align: center; font-size: 1.05rem; font-weight: 730; }
+    .track small { display: block; margin-top: 3px; color: var(--muted); font-size: .85rem; font-weight: 450; }
+    .wave { height: 54px; display: flex; align-items: center; justify-content: center; gap: 5px; margin: 27px 0 22px; }
+    .wave i { width: 4px; border-radius: 9px; background: var(--green); opacity: .9; }
+    .wave i:nth-child(4n+1) { height: 17px; }.wave i:nth-child(4n+2) { height: 31px; }.wave i:nth-child(4n+3) { height: 45px; }.wave i:nth-child(4n) { height: 23px; }
+    .visual-bottom { display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: .78rem; }
+    .visual-bottom b { color: var(--green); font-weight: 650; }
+    section { padding-block: 76px; border-top: 1px solid var(--line); }
+    .section-head { display: flex; align-items: end; justify-content: space-between; gap: 28px; margin-bottom: 30px; }
+    .section-head h2 { margin: 7px 0 0; font-size: clamp(2rem, 4vw, 3.1rem); line-height: 1.05; letter-spacing: -.055em; }
+    .section-head p { max-width: 410px; margin: 0; color: var(--muted); }
+    .downloads { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .download-card, .feature, .step { border: 1px solid var(--line); border-radius: 19px; background: linear-gradient(150deg, rgba(21, 32, 26, .92), rgba(13, 19, 16, .95)); }
+    .download-card { display: flex; min-height: 230px; flex-direction: column; padding: 23px; }
+    .download-card.recommended { border-color: rgba(118,240,164,.5); box-shadow: inset 0 0 0 1px rgba(118,240,164,.08); }
+    .tag { color: var(--green); font-size: .72rem; font-weight: 750; letter-spacing: .1em; text-transform: uppercase; }
+    .download-card h3 { margin: 13px 0 5px; font-size: 1.18rem; letter-spacing: -.025em; }
+    .download-card p { flex: 1; margin: 0 0 18px; color: var(--muted); font-size: .9rem; }
+    .button.full { width: 100%; min-height: 47px; }
+    .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .feature { min-height: 190px; padding: 24px; }
+    .feature-icon { width: 42px; height: 42px; display: grid; place-items: center; margin-bottom: 20px; border: 1px solid rgba(118,240,164,.25); border-radius: 13px; background: rgba(118,240,164,.08); color: var(--green); font-size: 1.1rem; }
+    .feature h3 { margin: 0 0 8px; font-size: 1.08rem; }
+    .feature p { margin: 0; color: var(--muted); font-size: .91rem; }
+    .install { display: grid; grid-template-columns: .8fr 1.2fr; gap: 54px; align-items: start; }
+    .install h2 { margin: 8px 0 14px; font-size: clamp(2rem, 4vw, 3rem); line-height: 1.08; letter-spacing: -.055em; }
+    .install-intro { margin: 0; color: var(--muted); }
+    .steps { display: grid; gap: 12px; }
+    .step { display: grid; grid-template-columns: 40px 1fr; gap: 14px; align-items: start; padding: 18px; }
+    .step-num { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 11px; background: var(--green-dark); color: var(--green); font-size: .86rem; font-weight: 750; }
+    .step h3 { margin: 0 0 4px; font-size: .98rem; }
+    .step p { margin: 0; color: var(--muted); font-size: .89rem; }
+    .notice { margin-top: 18px; padding: 15px 17px; border-left: 2px solid var(--green); background: rgba(118,240,164,.055); color: var(--muted); font-size: .86rem; }
+    footer { padding: 30px 0 42px; border-top: 1px solid var(--line); color: var(--muted); font-size: .84rem; }
+    .footer-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 15px; }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 18px; }
+    .footer-links a { text-decoration: none; }.footer-links a:hover { color: var(--green); }
+    @media (max-width: 760px) {
+      .wrap { width: min(100% - 30px, var(--max)); }
+      .topbar { height: 70px; }.nav { gap: 14px; font-size: .84rem; }.nav a:first-child { display: none; }
+      .hero { min-height: unset; grid-template-columns: 1fr; gap: 25px; padding-block: 63px 55px; }
+      h1 { max-width: 560px; font-size: clamp(3.2rem, 14vw, 5.3rem); }
+      .visual { min-height: 310px; }.visual-card { width: min(83%, 330px); padding: 22px; }
+      section { padding-block: 56px; }.section-head { align-items: start; flex-direction: column; gap: 12px; }
+      .downloads, .features { grid-template-columns: 1fr; }.download-card { min-height: 195px; }
+      .install { grid-template-columns: 1fr; gap: 27px; }
+      .footer-inner { align-items: flex-start; flex-direction: column; }
+    }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <header class="wrap topbar" id="home">
+    <a class="brand" href="#home" aria-label="Flixmode ana sayfa"><img src="flixmode-icon.png" alt=""><span>Flixmode</span></a>
+    <nav class="nav" aria-label="Ana menü">
+      <a href="#features">Özellikler</a>
+      <a href="#install">Kurulum</a>
+      <a href="https://github.com/omerFlix/Flixmode" target="_blank" rel="noreferrer">GitHub ↗</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="wrap hero">
+      <div>
+        <div class="eyebrow">Android için müzik oynatıcı</div>
+        <h1>Müziğin,<br><em>senin akışın.</em></h1>
+        <p class="lead">Spotify ve YouTube Music kaynaklarını tek bir oynatıcıda buluştur. Sesi kendi zevkine göre ayarla, sevdiğin müziğe kolayca dön.</p>
+        <div class="actions">
+          <a class="button primary" href="#downloads">En son sürümü indir <span aria-hidden="true">↓</span></a>
+          <a class="button" href="https://github.com/omerFlix/Flixmode" target="_blank" rel="noreferrer">Kaynak kodu <span aria-hidden="true">↗</span></a>
+        </div>
+        <p class="subnote">Android 8.0 ve üzeri · <span id="version">En son sürüm yükleniyor…</span></p>
+      </div>
+      <div class="visual" aria-hidden="true">
+        <div class="orb"></div>
+        <div class="visual-card">
+          <div class="visual-head"><span><i class="live"></i>ŞİMDİ ÇALIYOR</span><span>FLIXMODE</span></div>
+          <img class="visual-logo" src="flixmode-icon.png" alt="">
+          <div class="track">Müziğin ritmini hisset<small>Dinleme deneyimini kişiselleştir</small></div>
+          <div class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="visual-bottom"><span>8D ses</span><b>AÇIK · KAPALI</b><span>Ses artırma</span></div>
+        </div>
+      </div>
+    </div>
+
+    <section id="downloads">
+      <div class="wrap">
+        <div class="section-head">
+          <div><div class="eyebrow">İndirmeler</div><h2>Telefonuna uygun<br>APK’yı seç.</h2></div>
+          <p>Kararsızsan Universal sürümü seç. Üç indirme seçeneği de aynı Flixmode sürümünü içerir.</p>
+        </div>
+        <div class="downloads">
+          <article class="download-card recommended">
+            <div class="tag">Önerilen · geniş uyumluluk</div><h3>Universal</h3>
+            <p>Çoğu Android telefon için uygun. Dosya boyutu diğer seçeneklerden daha büyüktür.</p>
+            <a class="button primary full apk-link" data-arch="universal" href="https://github.com/omerFlix/Flixmode/releases/download/v2.13.3/flixmode-2.13.3-universal.apk">Universal APK’yı indir ↓</a>
+          </article>
+          <article class="download-card">
+            <div class="tag">64 bit ARM</div><h3>ARM64-v8a</h3>
+            <p>64 bit ARM işlemcili Android telefonların çoğu için daha küçük paket.</p>
+            <a class="button full apk-link" data-arch="arm64-v8a" href="https://github.com/omerFlix/Flixmode/releases/download/v2.13.3/flixmode-2.13.3-arm64-v8a.apk">ARM64 APK’yı indir ↓</a>
+          </article>
+          <article class="download-card">
+            <div class="tag">32 bit ARM</div><h3>armeabi-v7a</h3>
+            <p>32 bit ARM işlemcili Android telefonlar için paket.</p>
+            <a class="button full apk-link" data-arch="armeabi-v7a" href="https://github.com/omerFlix/Flixmode/releases/download/v2.13.3/flixmode-2.13.3-armeabi-v7a.apk">32 bit APK’yı indir ↓</a>
+          </article>
+        </div>
+        <p class="subnote" id="release-status" aria-live="polite">İndirme bağlantıları GitHub’daki son sürüme göre güncellenir.</p>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="wrap">
+        <div class="section-head">
+          <div><div class="eyebrow">Flixmode ile</div><h2>Dinleme şeklini<br>kendine göre ayarla.</h2></div>
+          <p>Oynatma, kütüphane ve ses seçenekleri aynı uygulamada.</p>
+        </div>
+        <div class="features">
+          <article class="feature"><div class="feature-icon" aria-hidden="true">♫</div><h3>İki müzik kaynağı</h3><p>Spotify veya YouTube Music kaynağını seç; albümlere, listelere ve oynatıcıya tek yerden ulaş. Spotify oynatma Premium hesap gerektirir.</p></article>
+          <article class="feature"><div class="feature-icon" aria-hidden="true">〰</div><h3>8D ses kontrolü</h3><p>YouTube Music’te 8D ses efektini basit bir aç/kapat düğmesiyle yönet.</p></article>
+          <article class="feature"><div class="feature-icon" aria-hidden="true">＋</div><h3>Ses artırma</h3><p>Ses düzeyini ayarla ve oynatma deneyimini kendi tercihine göre düzenle.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section id="install">
+      <div class="wrap install">
+        <div><div class="eyebrow">Hızlı kurulum</div><h2>İndir.<br>Aç. Dinle.</h2><p class="install-intro">APK, Android uygulama kurulum dosyasıdır. İndirdikten sonra dosyaya dokunarak kurulumu başlatabilirsin.</p><div class="notice">Flixmode bağımsız bir açık kaynak projesidir; Spotify veya YouTube Music’in resmî uygulaması değildir.</div></div>
+        <div class="steps">
+          <article class="step"><div class="step-num">1</div><div><h3>Bir APK seç</h3><p>Emin değilsen Universal’ı indir. Diğer seçenekler işlemci türüne göre daha küçük olabilir.</p></div></article>
+          <article class="step"><div class="step-num">2</div><div><h3>İndirilen dosyayı aç</h3><p>Tarayıcının indirmeler bölümünden APK dosyasına dokun.</p></div></article>
+          <article class="step"><div class="step-num">3</div><div><h3>Android’in kurulum adımını tamamla</h3><p>Android, tarayıcıdan ilk kez uygulama kurarken bu kaynağa izin vermeni isteyebilir. Ekrandaki adımları izleyip kurulumu tamamla.</p></div></article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap footer-inner">
+      <span>© <span id="year"></span> Flixmode · GPL-3.0</span>
+      <div class="footer-links">
+        <a href="mailto:o40886845@gmail.com?subject=Flixmode%20hakk%C4%B1nda">Sorun bildir</a>
+        <a href="https://github.com/omerFlix/Flixmode" target="_blank" rel="noreferrer">GitHub</a>
+        <a href="https://github.com/omerFlix/Flixmode/blob/main/LICENSE" target="_blank" rel="noreferrer">Lisans</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const releaseApi = "https://api.github.com/repos/omerFlix/Flixmode/releases/latest";
+    const fallbackTag = "v2.13.3";
+    document.getElementById("year").textContent = new Date().getFullYear();
+    fetch(releaseApi, { headers: { Accept: "application/vnd.github+json" } })
+      .then(response => {
+        if (!response.ok) throw new Error("Latest release unavailable");
+        return response.json();
+      })
+      .then(release => {
+        const version = release.tag_name.replace(/^v/, "");
+        document.getElementById("version").textContent = `Sürüm ${version}`;
+        document.querySelectorAll(".apk-link").forEach(link => {
+          const arch = link.dataset.arch;
+          const asset = release.assets.find(item => item.name.endsWith(`-${arch}.apk`));
+          if (asset) link.href = asset.browser_download_url;
+        });
+        document.getElementById("release-status").textContent = `En son sürüm: ${release.tag_name}. İndirme bağlantıları GitHub release’inden alınır.`;
+      })
+      .catch(() => {
+        document.getElementById("version").textContent = `Sürüm ${fallbackTag.replace(/^v/, "")}`;
+        document.getElementById("release-status").textContent = "En son sürüm bilgisi alınamadı. İndirme bağlantıları Flixmode 2.13.3 sürümüne yönlendirir.";
+      });
+  </script>
+</body>
+</html>

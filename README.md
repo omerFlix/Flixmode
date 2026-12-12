@@ -1,27 +1,25 @@
 <p align="center">
-  <img src="docs/square.png" width="112" alt="">
+  <img src="docs/flixmode-icon.png" width="112" alt="Flixmode">
 </p>
 
-<h1 align="center">Square</h1>
+<h1 align="center">Flixmode</h1>
 
 <p align="center">
-  An unofficial Android music client for Spotify Premium and YouTube Music,
-  built in Liquid Glass.
+  An unofficial Android music client for Spotify Premium and YouTube Music.
 </p>
 
 <p align="center">
-  <a href="https://github.com/Lelonio/Square/releases/latest"><img src="https://img.shields.io/github/v/release/Lelonio/Square?label=release" alt="Latest release"></a>
-  <a href="https://github.com/Lelonio/Square/releases"><img src="https://img.shields.io/github/downloads/Lelonio/Square/total" alt="Downloads"></a>
+  <a href="https://github.com/omerFlix/Flixmode/releases/latest"><img src="https://img.shields.io/github/v/release/omerFlix/Flixmode?label=release" alt="Latest release"></a>
+  <a href="https://github.com/omerFlix/Flixmode/releases"><img src="https://img.shields.io/github/downloads/omerFlix/Flixmode/total" alt="Downloads"></a>
   <img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84" alt="Android 8.0 or later">
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/Lelonio/Square" alt="Licence"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/omerFlix/Flixmode" alt="Licence"></a>
 </p>
 
 <p align="center">
-  <a href="#download"><b>Download</b></a> ·
+  <a href="https://omerflix.github.io/Flixmode/"><b>Download Flixmode</b></a> ·
   <a href="#features"><b>Features</b></a> ·
   <a href="#first-launch"><b>First launch</b></a> ·
   <a href="#faq"><b>FAQ</b></a> ·
-  <a href="https://t.me/+-XDmbFwz7uBkMjc0"><b>Telegram community</b></a> ·
   <a href="docs/DEVELOPMENT.md"><b>Building</b></a>
 </p>
 
@@ -50,9 +48,9 @@
   lossless FLAC, mixed playlists with automix transitions, Spotify's DJ with
   its voice, Jams with friends, smart shuffle and volume normalisation. Pick it
   in Settings → Playback → Audio → Player; a short guide sets it up.
-- Downloaded songs and local files always play on librespot, and Square passes
+- Downloaded songs and local files always play on librespot, and Flixmode passes
   from one player to the other with a crossfade. If Soloist stops working,
-  Square goes back to librespot by itself.
+  Flixmode goes back to librespot by itself.
 
 ### Player
 
@@ -103,10 +101,10 @@
 
 ### Spotify extras
 
-- A **Connect** device, named after your phone with "(Square)": send playback
-  to Square from any other device, and control your other devices (queue,
+- A **Connect** device, named after your phone with "(Flixmode)": send playback
+  to Flixmode from any other device, and control your other devices (queue,
   skips, volume keys) from it. Moving playback between two phones running
-  Square takes the song, the queue and the position along.
+  Flixmode takes the song, the queue and the position along.
 - When the Web API refuses requests, likes, follows, the library, the home feed
   and playlist editing go through Spotify's own player services instead.
 - What your friends are listening to.
@@ -114,7 +112,7 @@
 - Song credits: performers, writers and producers.
 - What you play is saved to your listening history, as it would be anywhere
   else you listen.
-- Spotify links can open straight in Square.
+- Spotify links can open straight in Flixmode.
 
 ### Android Auto
 
@@ -134,19 +132,16 @@
 
 ## Download
 
-[![Get it on Orion Store](https://raw.githubusercontent.com/RookieEnough/Orion-Store/refs/heads/main/assets/orion-badge.png)](https://rookieenough.github.io/Orion-Data/redirect.html?id=square)
-
-Or
-
-Download the APK from the [latest release](https://github.com/Lelonio/Square/releases/latest)
-and install it. Square needs Android 8.0 or later.
+Download Flixmode from the [Flixmode website](https://omerflix.github.io/Flixmode/),
+or get the APK files from the [latest GitHub release](https://github.com/omerFlix/Flixmode/releases/latest).
+Flixmode needs Android 8.0 or later.
 
 - `arm64-v8a`: almost every phone from the last few years.
 - `armeabi-v7a`: older phones with a 32-bit processor. No Soloist.
 - `universal`: works on both, if you are not sure. It is larger.
 
-Square updates itself: it checks for new releases and installs them from the
-settings. It is not on the Play Store and cannot be; see the
+Flixmode checks this repository for new releases from the app's update setting.
+It is not on the Play Store; see the
 [disclaimer](#disclaimer).
 
 <details>
@@ -166,7 +161,7 @@ Run before the app has been opened, the command finds nothing to compile.
 
 ## First launch
 
-Square first asks where the music should come from. You can change it later in
+Flixmode first asks where the music should come from. You can change it later in
 the settings.
 
 - **YouTube Music** plays straight away. Signing in with Google, from the
@@ -179,9 +174,9 @@ the settings.
 
 ## FAQ
 
-**Square does not appear in Android Auto.**
+**Flixmode does not appear in Android Auto.**
 Android Auto only lists apps installed from the Play Store. Turn on "Unknown
-sources" in Android Auto's developer settings and Square shows up.
+sources" in Android Auto's developer settings and Flixmode shows up.
 
 **Can I use a free Spotify account?**
 No. A free account can sign in, but Spotify only streams to a client like this
@@ -197,8 +192,8 @@ latest release, which is usually where the fix is.
 
 ## Disclaimer
 
-Square is not affiliated with, endorsed by or connected to Spotify or Google.
-Both sources are used on terms they do not offer: Square re-implements
+Flixmode is not affiliated with, endorsed by or connected to Spotify or Google.
+Both sources are used on terms they do not offer: Flixmode re-implements
 Spotify's protocol, which Spotify's Terms of Service forbid, and reads YouTube
 Music through the private endpoints its own web client uses. It cannot be
 published on the Play Store, and you use it at your own risk. There is no
@@ -206,18 +201,12 @@ warranty of any kind; see the licence.
 
 ## Help and feedback
 
-- **Telegram community**: [join Square | Community](https://t.me/+-XDmbFwz7uBkMjc0) for questions, feedback, bug reports and feature requests.
-- **Release announcements**: [Square | Official](https://t.me/SquareAppOfficial) automatically shares new APKs and release notes from GitHub.
-- **Questions** (how something works, how to set it up): [Discussions, Q&A](https://github.com/Lelonio/Square/discussions/categories/q-a)
-- **Ideas and requests**: [Discussions, Ideas](https://github.com/Lelonio/Square/discussions/categories/ideas)
-- **Something broken**: [open an issue](https://github.com/Lelonio/Square/issues/new/choose). If the app closed or froze, attach a report from Settings → About → Save a report.
-
-The same two links are in the app, under Settings → About.
+For a problem report or feedback, email [o40886845@gmail.com](mailto:o40886845@gmail.com?subject=Flixmode%20problem%20report).
+Release notes and APK downloads are on the [GitHub Releases page](https://github.com/omerFlix/Flixmode/releases).
 
 ## Support
 
-Square is free and has no ads. If it is useful to you, you can support its
-development on [Ko-fi](https://ko-fi.com/lelonio).
+Flixmode is free and has no ads.
 
 ## Credits
 
@@ -256,10 +245,10 @@ section 13 of both licences allows.
 
 ## Star History
 
-<a href="https://www.star-history.com/?repos=lelonio%2Fsquare&type=date&legend=top-left">
+  <a href="https://www.star-history.com/?repos=omerFlix%2FFlixmode&type=date&legend=top-left">
  <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=lelonio/square&type=date&theme=dark&legend=top-left" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=lelonio/square&type=date&legend=top-left" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=lelonio/square&type=date&legend=top-left" />
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=omerFlix/Flixmode&type=date&theme=dark&legend=top-left" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=omerFlix/Flixmode&type=date&legend=top-left" />
+   <img alt="Flixmode star history" src="https://api.star-history.com/chart?repos=omerFlix/Flixmode&type=date&legend=top-left" />
  </picture>
 </a>
