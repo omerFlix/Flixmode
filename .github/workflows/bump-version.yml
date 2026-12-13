@@ -1,0 +1,72 @@
+name: Bump version
+
+# Raises versionCode and versionName in app/build.gradle.kts, commits it to
+# main, and pushes a tag named after the new version. That tag starts the
+# Release workflow, which builds the signed APKs onto a draft release.
+#
+# Publishing the draft is still the last step: until it is published, the
+# app's update check does not see the new version.
+#
+# Needs a secret named RELEASE_TOKEN: a personal access token with the repo
+# and workflow scopes. The default token cannot start other workflows, so the
+# tag it pushes would not start the release.
+
+on:
+  workflow_dispatch:
+    inputs:
+      part:
+        description: "Which part of the version to raise"
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+
+permissions:
+  contents: write
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.RELEASE_TOKEN }}
+
+      - name: Raise the version
+        env:
+          PART: ${{ inputs.part }}
+        run: |
+          file=app/build.gradle.kts
+          code=$(sed -n 's/^ *versionCode = \([0-9]*\)$/\1/p' "$file")
+          name=$(sed -n 's/^ *versionName = "\(.*\)"$/\1/p' "$file")
+          if [ -z "$code" ] || [ -z "$name" ]; then
+            echo "::error::could not read versionCode or versionName from $file"
+            exit 1
+          fi
+
+          IFS=. read -r major minor patch <<< "$name"
+          case "$PART" in
+            major) major=$((major + 1)); minor=0; patch=0 ;;
+            minor) minor=$((minor + 1)); patch=0 ;;
+            *)     patch=$((patch + 1)) ;;
+          esac
+          new_name="$major.$minor.$patch"
+          new_code=$((code + 1))
+
+          sed -i "s/^\( *\)versionCode = [0-9]*$/\1versionCode = $new_code/" "$file"
+          sed -i "s/^\( *\)versionName = \".*\"$/\1versionName = \"$new_name\"/" "$file"
+
+          echo "NEW_NAME=$new_name" >> "$GITHUB_ENV"
+          echo "Version $name ($code) -> $new_name ($new_code)"
+
+      - name: Commit, tag, push
+        run: |
+          git config user.name "flixmode-release"
+          git config user.email "release@users.noreply.github.com"
+          git add app/build.gradle.kts
+          git commit -m "Bump version to $NEW_NAME"
+          git tag "v$NEW_NAME"
+          git push origin HEAD:main
+          git push origin "v$NEW_NAME"
