@@ -711,7 +711,6 @@
     <string name="eq_curve">Curve</string>
     <string name="eq_preamp">Preamp</string>
     <string name="volume_boost">Volume boost</string>
-    <string name="volume_boost_soon">300% coming soon</string>
     <string name="eq_presets">Presets</string>
     <string name="eq_save_preset">Save as preset</string>
     <string name="eq_reset">Reset to flat</string>
@@ -809,6 +808,14 @@
     <string name="wrapped_chip" translatable="false">Wrapped</string>
     <string name="wrapped_for_you">Your top songs</string>
     <string name="blend">Blend</string>
-    <string name="blend_subtitle">Share a playlist of tastes with friends</string>
-    <string name="blend_soon">Blend is coming soon</string>
+    <string name="blend_subtitle">Mix two listeners’ music tastes in one playlist</string>
+    <string name="blend_dialog_title">Create a Flixmode Blend</string>
+    <string name="blend_explainer">Combines your recent top tracks with tracks from a playlist your friend shared, then creates a private collaborative playlist. Send collaborator invitations from Spotify after it is created.</string>
+    <string name="blend_playlist_label">Your friend’s playlist link</string>
+    <string name="blend_playlist_hint">https://open.spotify.com/playlist/…</string>
+    <string name="blend_create">Create Blend</string>
+    <string name="blend_created">Blend is ready. Invite your friend as a collaborator from Spotify.</string>
+    <string name="blend_failed">Could not create the Blend. Check your Spotify connection and permissions.</string>
+    <string name="blend_invalid_playlist">Enter a valid Spotify playlist link.</string>
+    <string name="blend_requires_spotify">Switch to Spotify and sign in to create a Blend.</string>
 </resources>
