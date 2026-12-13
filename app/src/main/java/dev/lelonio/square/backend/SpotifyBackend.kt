@@ -9,6 +9,7 @@ import dev.lelonio.square.data.Catalog
 import dev.lelonio.square.data.CatalogPlaylist
 import dev.lelonio.square.data.CatalogTrack
 import dev.lelonio.square.data.PlaylistDetailsDto
+import dev.lelonio.square.data.AddTracksRequestDto
 import dev.lelonio.square.data.SearchResults
 import dev.lelonio.square.data.toCatalogTrack
 import dev.lelonio.square.data.toResults
@@ -274,6 +275,89 @@ class SpotifyBackend(private val container: SquareApplication) : MusicBackend {
         get() = container.spotifySignedIn
 
     override val describesPlaylists: Boolean get() = true
+
+    /**
+     * Makes a Flixmode Blend from the account's recent favourites and a
+     * playlist shared by the other listener. Spotify's own Blend algorithm is
+     * not exposed by the Web API; this is an actual editable shared playlist,
+     * with the two sources interleaved and duplicates placed once.
+     */
+    suspend fun createBlend(partnerPlaylistId: String): CatalogPlaylist {
+        check(container.spotifySignedIn) { "Spotify hesabına giriş yapmalısın." }
+        check(container.webApi.isReady) { "Blend için Spotify Web API bağlantısı gerekli. Ayarlardan Spotify uygulama bağlantısını tamamla." }
+
+        val myTracks = container.api.topTracks(limit = 50, timeRange = "medium_term").items
+            .asSequence()
+            .filter { it.isPlayable != false && it.uri.startsWith("spotify:track:") }
+            .map { it.uri }
+            .distinct()
+            .toList()
+        check(myTracks.isNotEmpty()) { "Spotify dinleme geçmişinden yeterli parça alınamadı." }
+
+        val partnerTracks = buildList {
+            var offset = 0
+            while (true) {
+                val page = container.api.playlistTracks(
+                    playlistId = partnerPlaylistId,
+                    limit = 100,
+                    offset = offset,
+                    market = container.userCountry,
+                )
+                addAll(
+                    page.items.asSequence()
+                        .mapNotNull { it.track }
+                        .filter { it.isPlayable != false && it.uri.startsWith("spotify:track:") }
+                        .map { it.uri }
+                        .toList(),
+                )
+                offset += page.items.size
+                if (page.items.isEmpty() || offset >= page.total) break
+            }
+        }.distinct()
+        check(partnerTracks.isNotEmpty()) { "Paylaşılan listede oynatılabilir parça bulunamadı. Liste herkese açık olmalı." }
+
+        val partnerSet = partnerTracks.toHashSet()
+        val mineSet = myTracks.toHashSet()
+        val common = myTracks.filter { it in partnerSet }
+        val mineOnly = myTracks.filterNot { it in partnerSet }
+        val partnerOnly = partnerTracks.filterNot { it in mineSet }
+        val blendedUris = buildList {
+            addAll(common)
+            repeat(maxOf(mineOnly.size, partnerOnly.size)) { index ->
+                mineOnly.getOrNull(index)?.let(::add)
+                partnerOnly.getOrNull(index)?.let(::add)
+            }
+        }.distinct()
+        check(blendedUris.isNotEmpty()) { "Blend oluşturmak için iki taraftan da parça bulunamadı." }
+
+        val created = container.api.createCurrentUserPlaylist(
+            PlaylistDetailsDto(
+                name = "Flixmode Blend",
+                isPublic = false,
+                description = "Flixmode Blend · iki müzik listesinden oluşturuldu. Arkadaş eklemek için Spotify'da ortak çalışan daveti gönder.",
+                collaborative = true,
+            ),
+        )
+
+        try {
+            blendedUris.chunked(100).forEach { batch ->
+                container.api.addToPlaylist(created.id, AddTracksRequestDto(batch))
+            }
+        } catch (failure: Exception) {
+            // Do not leave a half-built playlist behind, even when the caller
+            // cancels while Spotify is accepting the track batches.
+            withContext(kotlinx.coroutines.NonCancellable) {
+                runCatching { container.api.unfollowPlaylist(created.id) }
+            }
+            throw failure
+        }
+
+        return CatalogPlaylist(
+            uri = created.uri,
+            name = created.name,
+            artworkUrl = created.images.firstOrNull()?.url,
+        )
+    }
 
     override suspend fun createPlaylist(name: String, description: String, public: Boolean): CatalogPlaylist {
         // The playlist service first, as Spotify's own clients make one.
