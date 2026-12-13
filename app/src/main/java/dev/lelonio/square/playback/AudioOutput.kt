@@ -304,7 +304,7 @@ class AudioOutput {
             // has to be sent to.
             if (!reverbOnSession) {
                 if (!auxAttached) auxAttached = output.attachAuxEffect(effect.id) == AudioTrack.SUCCESS
-                output.setAuxEffectSendLevel(ReverbTuning.sendLevel(amount) * reverbDuck)
+                output.setAuxEffectSendLevel(ReverbTuning.sendLevel(amount) * reverbDuck * currentGain)
             }
             if (fresh) android.util.Log.i(TAG, "reverb on at $amount, id ${effect.id}")
         }.onFailure { android.util.Log.w(TAG, "reverb not applied: ${it.message}") }
@@ -577,6 +577,20 @@ class AudioOutput {
             val gain = start + (target - start) * step / steps
             currentGain = gain
             if (runCatching { output.setVolume(gain * duckFactor) }.isFailure) return
+            // Auxiliary sends do not inherit AudioTrack.setVolume(). Keep the
+            // wet path behind the exact same fade/mute gate as the dry path,
+            // otherwise the reverb remains audible at zero track volume.
+            synchronized(this) {
+                if (track === output && auxAttached && reverb != null &&
+                    reverbAmount > 0f && playing && !held && !voice
+                ) {
+                    runCatching {
+                        output.setAuxEffectSendLevel(
+                            ReverbTuning.sendLevel(reverbAmount) * reverbDuck * gain,
+                        )
+                    }
+                }
+            }
             try {
                 Thread.sleep(durationMs * step / steps - durationMs * (step - 1) / steps)
             } catch (e: InterruptedException) {
