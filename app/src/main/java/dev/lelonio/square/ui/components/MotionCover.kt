@@ -68,6 +68,7 @@ fun MotionCover(
             repeatMode = Player.REPEAT_MODE_ALL
             setMediaItem(motionMediaItem(url))
             playWhenReady = true
+            videoChangeFrameRateStrategy = androidx.media3.common.C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF
         }
     }
 
