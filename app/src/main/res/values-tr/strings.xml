@@ -744,7 +744,7 @@
     <string name="blend_playlist_label">Arkadaşının çalma listesi bağlantısı</string>
     <string name="blend_playlist_hint">https://open.spotify.com/playlist/…</string>
     <string name="blend_create">Blend oluştur</string>
-    <string name="blend_created">Blend hazır. Arkadaşını ortak çalışan olarak Spotify'dan davet edebilirsin.</string>
+    <string name="blend_created">Blend hazır. Arkadaşını Spotify üzerinden ortak çalışan olarak davet edebilirsin.</string>
     <string name="blend_failed">Blend oluşturulamadı. Spotify bağlantını ve izinlerini kontrol et.</string>
     <string name="blend_invalid_playlist">Geçerli bir Spotify çalma listesi bağlantısı gir.</string>
     <string name="blend_requires_spotify">Blend oluşturmak için Spotify hesabına geçip giriş yapmalısın.</string>
