@@ -276,6 +276,12 @@ interface SpotifyApi {
         @Body request: PlaylistDetailsDto,
     ): PlaylistDto
 
+    /** Current-user playlist endpoint, used by Flixmode Blend creation. */
+    @POST("v1/me/playlists")
+    suspend fun createCurrentUserPlaylist(
+        @Body request: PlaylistDetailsDto,
+    ): PlaylistDto
+
     /**
      * Replaces a playlist's cover with a JPEG, sent as base64 text of at most
      * 256 KB. Needs `ugc-image-upload`, which an application connected before
@@ -450,6 +456,8 @@ data class PlaylistDetailsDto(
     @SerialName("public") val isPublic: Boolean? = null,
     /** Null to leave it as it is; empty to clear it. */
     val description: String? = null,
+    /** True permits invited listeners to edit this private playlist. */
+    val collaborative: Boolean? = null,
 )
 
 @Serializable
