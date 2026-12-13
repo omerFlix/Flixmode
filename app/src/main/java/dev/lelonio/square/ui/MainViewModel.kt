@@ -5438,6 +5438,25 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _creatingPlaylist.value = CreatePlaylistState()
     }
 
+    /**
+     * Creates a shared Flixmode Blend from a Spotify playlist link.
+     * The input is intentionally a playlist only; track, album and artist links
+     * do not describe a second listener's collection.
+     */
+    suspend fun createBlend(partnerPlaylistInput: String): CatalogPlaylist {
+        check(container.activeBackend.id == BackendId.SPOTIFY) {
+            string(R.string.blend_requires_spotify)
+        }
+        val link = dev.lelonio.square.data.util.SpotifyLinkParser.parse(partnerPlaylistInput)
+            as? dev.lelonio.square.data.util.SpotifyLink.Playlist
+            ?: error(string(R.string.blend_invalid_playlist))
+        val created = container.spotifyBackend.createBlend(link.id)
+        (_state.value as? UiState.Ready)?.let { ready ->
+            _state.value = ready.copy(playlists = listOf(created) + ready.playlists)
+        }
+        return created
+    }
+
     /** Whether the active source takes a description, a visibility and a cover. */
     val describesPlaylists: Boolean get() = container.activeBackend.describesPlaylists
 

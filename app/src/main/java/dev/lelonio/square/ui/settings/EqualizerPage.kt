@@ -176,11 +176,6 @@ fun EqualizerPage(contentPadding: PaddingValues, header: @Composable () -> Unit)
                         onChange = { dev.lelonio.square.playback.AudioEffects.setVolumeBoost(it) },
                         modifier = Modifier.padding(top = 6.dp, bottom = 2.dp),
                     )
-                    Text(
-                        stringResource(R.string.volume_boost_soon),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = InkDim,
-                    )
                 }
                 SettingsDivider()
                 Row(

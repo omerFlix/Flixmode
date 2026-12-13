@@ -2110,6 +2110,11 @@ fun SquareApp(
                                 pinned = pinnedPlaylists,
                                 canEdit = viewModel.canEditPlaylists,
                                 onCreatePlaylist = { naming = NamingRequest(null) },
+                                onCreateBlend = if (backend == dev.lelonio.square.backend.BackendId.SPOTIFY) {
+                                    viewModel::createBlend
+                                } else {
+                                    null
+                                },
                                 onPlaylistMenu = {
                                     // Whose it is, from the library's own index;
                                     // unknown is still offered, as before.
@@ -4540,11 +4545,13 @@ private fun UpdatePrompt(
         lifecycleOwner.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
             val now = System.currentTimeMillis()
             if (now - prefs.lastUpdateCheck() < UPDATE_CHECK_INTERVAL_MS) return@repeatOnLifecycle
-            // Recorded before the call rather than after it: a phone with no
-            // network would otherwise ask again at every launch, which is the
-            // one shape of this that would be a nuisance.
-            prefs.setLastUpdateCheck(now)
             runCatching { updater.check() }
+            // A failed/offline check must not consume the whole interval. The
+            // next foreground/resume can retry instead of hiding a release for
+            // another six hours after a transient network error.
+            if (updater.state.value !is Updater.State.Failed) {
+                prefs.setLastUpdateCheck(System.currentTimeMillis())
+            }
         }
     }
 

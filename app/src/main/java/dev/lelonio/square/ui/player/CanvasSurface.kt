@@ -74,7 +74,7 @@ fun CanvasSurface(
 
     val exoPlayer = remember(url) {
         ExoPlayer.Builder(context).build().apply {
-            setMediaItem(MediaItem.fromUri(url))
+            setMediaItem(canvasMediaItem(url))
             repeatMode = Player.REPEAT_MODE_ONE
             // Canvases ship with an audio track often enough to matter, and
             // playing it would put a second sound over the music.
@@ -85,7 +85,6 @@ fun CanvasSurface(
             // a second had the player at sixty, the glass and the progress
             // and every touch with it, on a screen that runs at 120.
             videoChangeFrameRateStrategy = androidx.media3.common.C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF
-            prepare()
         }
     }
 
@@ -151,13 +150,35 @@ fun CanvasSurface(
             // PlayerView builds the surface itself from `surface_type`, so the
             // TextureView is found rather than made.
             texture = view.videoSurfaceView as? android.view.TextureView
+            // Wait for the output surface before preparing. This also makes
+            // onRenderedFirstFrame a reliable signal for the cover hand-off.
+            if (exoPlayer.playbackState == Player.STATE_IDLE) exoPlayer.prepare()
             view
         },
-        // Nothing here changes with recomposition; the player is swapped by
-        // remember(url) when the track does.
-        update = {},
+        // AndroidView is retained when the track changes. Explicitly reconnect
+        // the new player; remember(url) alone does not replace view.player.
+        update = { view ->
+            if (view.player !== exoPlayer) {
+                view.player = exoPlayer
+                texture = view.videoSurfaceView as? android.view.TextureView
+                if (exoPlayer.playbackState == Player.STATE_IDLE) exoPlayer.prepare()
+            }
+        },
         modifier = modifier,
     )
+}
+
+/** Select HLS explicitly when the catalogue supplies an .m3u8 manifest. */
+private fun canvasMediaItem(url: String): MediaItem {
+    val path = android.net.Uri.parse(url).lastPathSegment.orEmpty()
+    return MediaItem.Builder()
+        .setUri(url)
+        .apply {
+            if (path.endsWith(".m3u8", ignoreCase = true)) {
+                setMimeType(androidx.media3.common.MimeTypes.APPLICATION_M3U8)
+            }
+        }
+        .build()
 }
 
 /**

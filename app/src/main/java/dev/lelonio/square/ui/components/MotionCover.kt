@@ -66,9 +66,9 @@ fun MotionCover(
             setAudioAttributes(AudioAttributes.DEFAULT, false)
             volume = 0f
             repeatMode = Player.REPEAT_MODE_ALL
-            setMediaItem(MediaItem.fromUri(url))
+            setMediaItem(motionMediaItem(url))
             playWhenReady = true
-            prepare()
+            videoChangeFrameRateStrategy = androidx.media3.common.C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF
         }
     }
 
@@ -172,9 +172,18 @@ fun MotionCover(
                 setBackgroundColor(android.graphics.Color.TRANSPARENT)
                 this.player = player
                 surface[0] = videoSurfaceView as? android.view.TextureView
+                // Prepare only after PlayerView has attached the TextureView.
+                // Preparing before a surface exists can consume the initial
+                // render opportunity and leave the cover transparent forever.
+                if (player.playbackState == Player.STATE_IDLE) player.prepare()
             }
         },
-        update = { it.player = player },
+        update = { view ->
+            if (view.player !== player) {
+                view.player = player
+                if (player.playbackState == Player.STATE_IDLE) player.prepare()
+            }
+        },
         // Released with the composition rather than left to the view pool: the
         // surface has to go when the page does.
         onRelease = {
@@ -183,6 +192,19 @@ fun MotionCover(
         },
         modifier = modifier.graphicsLayer { alpha = appear },
     )
+}
+
+/** Select HLS explicitly when the catalogue supplies an .m3u8 manifest. */
+private fun motionMediaItem(url: String): MediaItem {
+    val path = android.net.Uri.parse(url).lastPathSegment.orEmpty()
+    return MediaItem.Builder()
+        .setUri(url)
+        .apply {
+            if (path.endsWith(".m3u8", ignoreCase = true)) {
+                setMimeType(androidx.media3.common.MimeTypes.APPLICATION_M3U8)
+            }
+        }
+        .build()
 }
 
 /** How long a moving cover takes to come up over its still. */

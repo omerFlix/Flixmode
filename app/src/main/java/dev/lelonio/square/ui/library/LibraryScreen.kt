@@ -40,6 +40,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,6 +74,7 @@ import dev.lelonio.square.ui.player.GlassFilm
 import dev.lelonio.square.ui.theme.Ink
 import dev.lelonio.square.ui.theme.InkDim
 import dev.lelonio.square.ui.theme.softShadow
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -145,6 +147,8 @@ fun LibraryScreen(
     /** False when the source cannot be written to; see MusicBackend. */
     canEdit: Boolean = false,
     onCreatePlaylist: () -> Unit = {},
+    /** Creates a shared Flixmode Blend from a Spotify playlist URL/URI. */
+    onCreateBlend: (suspend (String) -> CatalogPlaylist)? = null,
     /** Long press: rename and delete live in a sheet, like a track's actions. */
     onPlaylistMenu: (CatalogPlaylist) -> Unit = {},
     /** The artists the account follows; empty leaves the shelf out entirely. */
@@ -415,7 +419,7 @@ fun LibraryScreen(
                         }
 
                         if (filter == Filter.ALL) {
-                            item(span = { GridItemSpan(maxLineSpan) }, key = "blend") { BlendEntry() }
+                            item(span = { GridItemSpan(maxLineSpan) }, key = "blend") { BlendEntry(onCreateBlend, onOpenPlaylist) }
                         }
                         if (artists.isNotEmpty() && filter == Filter.ALL) {
                             item(span = { GridItemSpan(maxLineSpan) }, key = "artists") {
@@ -454,7 +458,7 @@ fun LibraryScreen(
                             item(key = "heading") { Box(Modifier.bleed(20.dp)) { heading() } }
                         }
                         if (filter == Filter.ALL) {
-                            item(key = "blend") { BlendEntry() }
+                            item(key = "blend") { BlendEntry(onCreateBlend, onOpenPlaylist) }
                         }
                         item(key = "search") {
                             dev.lelonio.square.ui.components.ListSearchField(
@@ -927,24 +931,33 @@ private fun Modifier.topFade(amount: () -> Float): Modifier = this
 private const val FADE_FRACTION = 0.045f
 private const val FADE_DISTANCE_PX = 140f
 
-/**
- * Spotify's Blend, as an entry in the library. The shared playlist itself is
- * made by Spotify's own servers, which no third-party app can ask to make one
- * for it, so for now the entry says so rather than making a playlist here.
- */
+/** A working, editable playlist blend; the source lists come from both listeners. */
 @Composable
-private fun BlendEntry() {
+private fun BlendEntry(
+    onCreateBlend: (suspend (String) -> CatalogPlaylist)?,
+    onOpenPlaylist: (CatalogPlaylist) -> Unit,
+) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var dialogOpen by remember { mutableStateOf(false) }
+    var partnerPlaylist by remember { mutableStateOf("") }
+    var creating by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+
     Row(
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
             .clickable {
-                android.widget.Toast.makeText(
-                    context,
-                    R.string.blend_soon,
-                    android.widget.Toast.LENGTH_SHORT,
-                ).show()
+                if (onCreateBlend == null) {
+                    android.widget.Toast.makeText(
+                        context,
+                        R.string.blend_requires_spotify,
+                        android.widget.Toast.LENGTH_SHORT,
+                    ).show()
+                } else {
+                    dialogOpen = true
+                }
             }
             .padding(vertical = 10.dp, horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -956,7 +969,7 @@ private fun BlendEntry() {
                 .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center,
         ) {
-            androidx.compose.material3.Icon(
+            Icon(
                 painter = androidx.compose.ui.res.painterResource(R.drawable.ic_blend),
                 contentDescription = null,
                 modifier = Modifier.size(32.dp),
@@ -965,14 +978,85 @@ private fun BlendEntry() {
         }
         Spacer(Modifier.width(12.dp))
         Column {
-            Text(
-                stringResource(R.string.blend),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Text(
-                stringResource(R.string.blend_subtitle),
-                style = MaterialTheme.typography.bodySmall,
-            )
+            Text(stringResource(R.string.blend), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.blend_subtitle), style = MaterialTheme.typography.bodySmall)
         }
+    }
+
+    if (dialogOpen && onCreateBlend != null) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { if (!creating) dialogOpen = false },
+            title = { Text(stringResource(R.string.blend_dialog_title)) },
+            text = {
+                Column {
+                    Text(
+                        stringResource(R.string.blend_explainer),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = InkDim,
+                    )
+                    androidx.compose.material3.OutlinedTextField(
+                        value = partnerPlaylist,
+                        onValueChange = { partnerPlaylist = it; error = null },
+                        enabled = !creating,
+                        singleLine = true,
+                        label = { Text(stringResource(R.string.blend_playlist_label)) },
+                        placeholder = { Text(stringResource(R.string.blend_playlist_hint)) },
+                    )
+                    error?.let {
+                        Text(
+                            it,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(
+                    enabled = !creating && partnerPlaylist.isNotBlank(),
+                    onClick = {
+                        scope.launch {
+                            creating = true
+                            error = null
+                            try {
+                                val created = onCreateBlend(partnerPlaylist)
+                                dialogOpen = false
+                                partnerPlaylist = ""
+                                onOpenPlaylist(created)
+                                android.widget.Toast.makeText(
+                                    context,
+                                    R.string.blend_created,
+                                    android.widget.Toast.LENGTH_LONG,
+                                ).show()
+                            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                throw cancelled
+                            } catch (failure: Exception) {
+                                error = failure.message?.takeIf { it.isNotBlank() }
+                                    ?: context.getString(R.string.blend_failed)
+                            } finally {
+                                creating = false
+                            }
+                        }
+                    },
+                ) {
+                    if (creating) {
+                        androidx.compose.material3.CircularProgressIndicator(
+                            Modifier.size(16.dp),
+                            strokeWidth = 2.dp,
+                        )
+                    } else {
+                        Text(stringResource(R.string.blend_create))
+                    }
+                }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(
+                    enabled = !creating,
+                    onClick = { dialogOpen = false },
+                ) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
     }
 }
