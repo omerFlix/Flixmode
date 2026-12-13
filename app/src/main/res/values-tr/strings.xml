@@ -738,4 +738,7 @@
     <string name="jam_join_failed">Jam\'e katılınamadı</string>
     <string name="jam_scan">Jam kodunu tara</string>
     <string name="jam_of">%1$s Jam</string>
+    <string name="blend">Blend</string>
+    <string name="blend_subtitle">Arkadaşlarınla zevklerinizi bir çalma listesinde buluşturun</string>
+    <string name="blend_soon">Blend yakında gelecek</string>
 </resources>

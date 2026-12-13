@@ -1,5 +1,6 @@
 package dev.lelonio.square.ui.library
 
+import androidx.compose.foundation.background
 import dev.lelonio.square.ui.components.glassMenuTrigger
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
@@ -413,6 +414,9 @@ fun LibraryScreen(
                             }
                         }
 
+                        if (filter == Filter.ALL) {
+                            item(span = { GridItemSpan(maxLineSpan) }, key = "blend") { BlendEntry() }
+                        }
                         if (artists.isNotEmpty() && filter == Filter.ALL) {
                             item(span = { GridItemSpan(maxLineSpan) }, key = "artists") {
                                 ArtistShelf(artists, onOpenArtist)
@@ -448,6 +452,9 @@ fun LibraryScreen(
                     ) {
                         if (sideways) {
                             item(key = "heading") { Box(Modifier.bleed(20.dp)) { heading() } }
+                        }
+                        if (filter == Filter.ALL) {
+                            item(key = "blend") { BlendEntry() }
                         }
                         item(key = "search") {
                             dev.lelonio.square.ui.components.ListSearchField(
@@ -919,3 +926,53 @@ private fun Modifier.topFade(amount: () -> Float): Modifier = this
 /** The home page's: the fade's depth as a share of the list, and how soon it comes in. */
 private const val FADE_FRACTION = 0.045f
 private const val FADE_DISTANCE_PX = 140f
+
+/**
+ * Spotify's Blend, as an entry in the library. The shared playlist itself is
+ * made by Spotify's own servers, which no third-party app can ask to make one
+ * for it, so for now the entry says so rather than making a playlist here.
+ */
+@Composable
+private fun BlendEntry() {
+    val context = LocalContext.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .clickable {
+                android.widget.Toast.makeText(
+                    context,
+                    R.string.blend_soon,
+                    android.widget.Toast.LENGTH_SHORT,
+                ).show()
+            }
+            .padding(vertical = 10.dp, horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier
+                .size(56.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+            contentAlignment = Alignment.Center,
+        ) {
+            androidx.compose.material3.Icon(
+                painter = androidx.compose.ui.res.painterResource(R.drawable.ic_blend),
+                contentDescription = null,
+                modifier = Modifier.size(32.dp),
+                tint = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Column {
+            Text(
+                stringResource(R.string.blend),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(
+                stringResource(R.string.blend_subtitle),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+    }
+}

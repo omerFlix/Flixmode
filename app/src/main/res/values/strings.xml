@@ -808,4 +808,7 @@
     <string name="wrapped_go">Let’s go!</string>
     <string name="wrapped_chip" translatable="false">Wrapped</string>
     <string name="wrapped_for_you">Your top songs</string>
+    <string name="blend">Blend</string>
+    <string name="blend_subtitle">Share a playlist of tastes with friends</string>
+    <string name="blend_soon">Blend is coming soon</string>
 </resources>
