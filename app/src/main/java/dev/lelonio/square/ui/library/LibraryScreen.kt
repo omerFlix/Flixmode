@@ -458,7 +458,7 @@ fun LibraryScreen(
                             item(key = "heading") { Box(Modifier.bleed(20.dp)) { heading() } }
                         }
                         if (filter == Filter.ALL) {
-                            item(key = "blend") { BlendEntry() }
+                            item(key = "blend") { BlendEntry(onCreateBlend, onOpenPlaylist) }
                         }
                         item(key = "search") {
                             dev.lelonio.square.ui.components.ListSearchField(
