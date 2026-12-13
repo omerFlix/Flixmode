@@ -75,8 +75,8 @@ object AudioEffects {
         prefs?.edit()?.putFloat(KEY_VOLUME_BOOST, wanted)?.commit()
     }
 
-    /** 2.5 is 250%. 300% is held back until the clipping handling is ready. */
-    const val MAX_VOLUME_BOOST = 2.5f
+    /** The maximum additional gain offered by the player: 3.0 is 300%. */
+    const val MAX_VOLUME_BOOST = 3f
 
     private val _karaoke = MutableStateFlow(0f)
 
