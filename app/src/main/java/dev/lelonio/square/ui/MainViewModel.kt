@@ -5439,18 +5439,148 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * Creates a shared Flixmode Blend from a Spotify playlist link.
-     * The input is intentionally a playlist only; track, album and artist links
-     * do not describe a second listener's collection.
+     * Creates a platform-neutral Flixmode Blend in the currently selected
+     * music service. The partner link may point to either supported catalogue.
      */
     suspend fun createBlend(partnerPlaylistInput: String): CatalogPlaylist {
-        check(container.activeBackend.id == BackendId.SPOTIFY) {
+        val destination = container.activeBackend
+        check(destination.canEditPlaylists) {
             string(R.string.blend_requires_spotify)
         }
-        val link = dev.lelonio.square.data.util.SpotifyLinkParser.parse(partnerPlaylistInput)
+        if (destination.id == BackendId.SPOTIFY) {
+            check(container.webApi.isReady) {
+                "Spotify Blend için Spotify Web API bağlantısını Ayarlar'dan tamamla."
+            }
+        }
+
+        val myTracks = when (destination.id) {
+            BackendId.SPOTIFY -> {
+                check(container.spotifySignedIn) { "Spotify hesabına giriş yapmalısın." }
+                container.api.topTracks(limit = 50, timeRange = "medium_term").items
+                    .asSequence()
+                    .filter { it.isPlayable != false }
+                    .map { it.toCatalogTrack() }
+                    .filterNot { it.isEpisode }
+                    .distinctBy { it.uri }
+                    .toList()
+            }
+
+            BackendId.YOUTUBE_MUSIC -> {
+                check(container.youtubeAccount.isSignedIn) {
+                    "YouTube Music'te Blend oluşturmak için önce hesabına giriş yapmalısın."
+                }
+                destination.tracksOf(
+                    dev.lelonio.square.backend.youtube.YouTubeBackend.LIKED_MUSIC_URI,
+                ).asSequence()
+                    .filterNot { it.isEpisode }
+                    .distinctBy { it.uri }
+                    .take(50)
+                    .toList()
+            }
+        }
+        check(myTracks.isNotEmpty()) {
+            "Blend için aktif müzik servisinde yeterli dinleme veya beğeni verisi bulunamadı."
+        }
+
+        val spotifyPlaylist = dev.lelonio.square.data.util.SpotifyLinkParser.parse(partnerPlaylistInput)
             as? dev.lelonio.square.data.util.SpotifyLink.Playlist
-            ?: error(string(R.string.blend_invalid_playlist))
-        val created = container.spotifyBackend.createBlend(link.id)
+        val youtubePlaylistId = when (
+            val parsed = com.metrolist.innertube.utils.YouTubeUrlParser.parse(partnerPlaylistInput)
+        ) {
+            is com.metrolist.innertube.utils.YouTubeUrlParser.ParsedUrl.Playlist -> parsed.id
+            is com.metrolist.innertube.utils.YouTubeUrlParser.ParsedUrl.Album -> parsed.id
+            else -> null
+        }
+
+        check((spotifyPlaylist != null) xor (youtubePlaylistId != null)) {
+            string(R.string.blend_invalid_playlist)
+        }
+
+        val partnerTracks = if (spotifyPlaylist != null) {
+            check(container.spotifySignedIn) {
+                "Arkadaşının Spotify listesini okumak için Spotify hesabını da Flixmode'a bağlamalısın."
+            }
+            container.spotifyBackend.tracksOf("spotify:playlist:${spotifyPlaylist.id}")
+        } else {
+            container.youtubeBackend.tracksOf(
+                "${dev.lelonio.square.backend.youtube.YouTubeBackend.PLAYLIST_PREFIX}$youtubePlaylistId",
+            )
+        }.asSequence()
+            .filterNot { it.isEpisode }
+            .distinctBy { it.uri }
+            .take(50)
+            .toList()
+
+        check(partnerTracks.isNotEmpty()) {
+            "Paylaşılan listede okunabilir şarkı bulunamadı. Listenin bağlantısının erişilebilir olduğundan emin ol."
+        }
+
+        val labels = SearchLabels(
+            artist = string(R.string.artist),
+            album = string(R.string.album),
+            playlist = string(R.string.playlist),
+        )
+
+        suspend fun resolveForDestination(sourceTracks: List<CatalogTrack>): List<CatalogTrack> {
+            val resolved = mutableListOf<CatalogTrack>()
+            for (track in sourceTracks) {
+                if (destination.owns(track.uri)) {
+                    resolved += track
+                    continue
+                }
+
+                val query = listOf(track.name, track.artist)
+                    .filter(String::isNotBlank)
+                    .joinToString(" ")
+                if (query.isBlank()) continue
+
+                val results = destination.search(query, labels)
+                val candidates = results.tracks + results.videos
+                dev.lelonio.square.data.BlendTrackMatcher
+                    .match(track, candidates)
+                    ?.let(resolved::add)
+            }
+            return resolved.distinctBy { it.uri }
+        }
+
+        val resolvedMine = resolveForDestination(myTracks)
+        val resolvedPartner = resolveForDestination(partnerTracks)
+        check(resolvedMine.isNotEmpty() && resolvedPartner.isNotEmpty()) {
+            "Diğer platformda yeterli eşleşen şarkı bulunamadı. Hesaplarını ve arama erişimini kontrol et."
+        }
+
+        // Keep shared songs once, then alternate exclusive tracks from each side.
+        val partnerUris = resolvedPartner.mapTo(hashSetOf()) { it.uri }
+        val mineUris = resolvedMine.mapTo(hashSetOf()) { it.uri }
+        val common = resolvedMine.filter { it.uri in partnerUris }
+        val mineOnly = resolvedMine.filterNot { it.uri in partnerUris }
+        val partnerOnly = resolvedPartner.filterNot { it.uri in mineUris }
+        val blendedTracks = buildList {
+            addAll(common)
+            repeat(maxOf(mineOnly.size, partnerOnly.size)) { index ->
+                mineOnly.getOrNull(index)?.let(::add)
+                partnerOnly.getOrNull(index)?.let(::add)
+            }
+        }.distinctBy { it.uri }
+
+        check(blendedTracks.isNotEmpty()) { "Blend oluşturmak için eşleşen şarkı bulunamadı." }
+
+        val created = destination.createBlendPlaylist(
+            name = "Flixmode Blend",
+            description = "Flixmode Blend · Spotify ve YouTube Music kataloglarından eşleştirildi.",
+        )
+        try {
+            destination.addTracksToPlaylist(
+                created.uri,
+                blendedTracks.map { it.uri },
+            )
+        } catch (failure: Exception) {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
+                runCatching { destination.deletePlaylist(created.uri) }
+            }
+            throw failure
+        }
+
         (_state.value as? UiState.Ready)?.let { ready ->
             _state.value = ready.copy(playlists = listOf(created) + ready.playlists)
         }
