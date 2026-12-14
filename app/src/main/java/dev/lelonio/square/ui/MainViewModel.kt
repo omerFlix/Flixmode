@@ -5547,7 +5547,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 if (query.isBlank()) continue
 
                 val results = destination.search(query, labels)
-                val candidates = results.tracks + results.videos
+                // Blend is music-only: ignore generic video search results.
+                val candidates = results.tracks
                 dev.lelonio.square.data.BlendTrackMatcher
                     .match(track, candidates)
                     ?.let(resolved::add)
