@@ -259,7 +259,7 @@ class StereoEffectsAudioProcessor : BaseAudioProcessor() {
         val sampleRate = inputAudioFormat.sampleRate
         val orbit = if (AudioEffects.eightD.value) 1f else 0f
         if (orbit > 0f) panner.apply(out, size, channels, sampleRate, orbit)
-        VolumeBoost.apply(out, size, AudioEffects.volumeBoost.value)
+        VolumeBoost.apply(out, size, AudioEffects.volumeBoost.value, channels, sampleRate)
 
         out.position(start)
         out.limit(start + size)

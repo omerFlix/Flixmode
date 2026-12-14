@@ -1,0 +1,20 @@
+changelog:
+  categories:
+    - title: "🚀 Yenilikler"
+      labels:
+        - feature
+        - enhancement
+    - title: "🛠️ İyileştirmeler ve düzeltmeler"
+      labels:
+        - bug
+        - bugfix
+        - fix
+        - maintenance
+    - title: "📦 Diğer değişiklikler"
+      labels:
+        - "*"
+  exclude:
+    labels:
+      - skip-changelog
+    authors:
+      - dependabot

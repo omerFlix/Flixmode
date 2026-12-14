@@ -75,8 +75,8 @@ object AudioEffects {
         prefs?.edit()?.putFloat(KEY_VOLUME_BOOST, wanted)?.commit()
     }
 
-    /** The maximum additional gain offered by the player: 3.0 is 300%. */
-    const val MAX_VOLUME_BOOST = 3f
+    /** The maximum additional gain offered by the player: 3.5 is 350%. */
+    const val MAX_VOLUME_BOOST = 3.5f
 
     private val _karaoke = MutableStateFlow(0f)
 
