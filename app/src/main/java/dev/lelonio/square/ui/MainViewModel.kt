@@ -5484,15 +5484,25 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
         val spotifyPlaylist = dev.lelonio.square.data.util.SpotifyLinkParser.parse(partnerPlaylistInput)
             as? dev.lelonio.square.data.util.SpotifyLink.Playlist
-        val youtubePlaylistId = when (
+        val youtubeSourceUri = when (
             val parsed = com.metrolist.innertube.utils.YouTubeUrlParser.parse(partnerPlaylistInput)
         ) {
-            is com.metrolist.innertube.utils.YouTubeUrlParser.ParsedUrl.Playlist -> parsed.id
-            is com.metrolist.innertube.utils.YouTubeUrlParser.ParsedUrl.Album -> parsed.id
+            is com.metrolist.innertube.utils.YouTubeUrlParser.ParsedUrl.Playlist ->
+                "${dev.lelonio.square.backend.youtube.YouTubeBackend.PLAYLIST_PREFIX}${parsed.id}"
+            is com.metrolist.innertube.utils.YouTubeUrlParser.ParsedUrl.Album -> {
+                // YouTube Music uses the same URL shape for albums and user
+                // playlists. User-created IDs start with PL; album IDs do not.
+                val prefix = if (parsed.id.startsWith("PL")) {
+                    dev.lelonio.square.backend.youtube.YouTubeBackend.PLAYLIST_PREFIX
+                } else {
+                    dev.lelonio.square.backend.youtube.YouTubeBackend.ALBUM_PREFIX
+                }
+                "$prefix${parsed.id}"
+            }
             else -> null
         }
 
-        check((spotifyPlaylist != null) xor (youtubePlaylistId != null)) {
+        check((spotifyPlaylist != null) xor (youtubeSourceUri != null)) {
             string(R.string.blend_invalid_playlist)
         }
 
@@ -5505,9 +5515,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             }
             container.spotifyBackend.tracksOf("spotify:playlist:${spotifyPlaylist.id}")
         } else {
-            container.youtubeBackend.tracksOf(
-                "${dev.lelonio.square.backend.youtube.YouTubeBackend.PLAYLIST_PREFIX}$youtubePlaylistId",
-            )
+            container.youtubeBackend.tracksOf(requireNotNull(youtubeSourceUri))
         }
         val partnerTracks = partnerSourceTracks.asSequence()
             .filterNot { it.isEpisode }
