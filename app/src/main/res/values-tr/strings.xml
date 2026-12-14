@@ -738,14 +738,14 @@
     <string name="jam_scan">Jam kodunu tara</string>
     <string name="jam_of">%1$s Jam</string>
     <string name="blend">Blend</string>
-    <string name="blend_subtitle">İki kişinin müzik zevkini ortak listede birleştir</string>
+    <string name="blend_subtitle">Spotify ve YouTube Music listelerini tek Blend'de birleştir</string>
     <string name="blend_dialog_title">Flixmode Blend oluştur</string>
-    <string name="blend_explainer">Son dönem en çok dinlediklerin ile arkadaşının paylaştığı Spotify çalma listesinin parçalarını birleştirir ve özel, ortak düzenlenebilir bir liste oluşturur. Davetleri oluşturduktan sonra Spotify üzerinden gönder.</string>
+    <string name="blend_explainer">Son dönem dinlediklerini veya beğendiklerini arkadaşının Spotify ya da YouTube Music listesindeki şarkılarla eşleştirir ve seçili müzik servisinde yeni bir Blend listesi oluşturur.</string>
     <string name="blend_playlist_label">Arkadaşının çalma listesi bağlantısı</string>
-    <string name="blend_playlist_hint">https://open.spotify.com/playlist/…</string>
+    <string name="blend_playlist_hint">Spotify veya YouTube Music çalma listesi bağlantısı</string>
     <string name="blend_create">Blend oluştur</string>
-    <string name="blend_created">Blend hazır. Arkadaşını Spotify üzerinden ortak çalışan olarak davet edebilirsin.</string>
-    <string name="blend_failed">Blend oluşturulamadı. Spotify bağlantını ve izinlerini kontrol et.</string>
-    <string name="blend_invalid_playlist">Geçerli bir Spotify çalma listesi bağlantısı gir.</string>
-    <string name="blend_requires_spotify">Blend oluşturmak için Spotify hesabına geçip giriş yapmalısın.</string>
+    <string name="blend_created">Blend hazır. Eşleşen şarkılar seçili müzik servisine eklendi.</string>
+    <string name="blend_failed">Blend oluşturulamadı. Hesap bağlantılarını ve paylaşılan listeye erişimi kontrol et.</string>
+    <string name="blend_invalid_playlist">Geçerli bir Spotify veya YouTube Music çalma listesi bağlantısı gir.</string>
+    <string name="blend_requires_spotify">Blend oluşturmak için seçili müzik servisine giriş yapmalısın.</string>
 </resources>
