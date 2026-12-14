@@ -219,6 +219,7 @@ dependencies {
     // permission here (it is Play services' screen).
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     implementation(libs.androidx.core.ktx)
+    implementation(libs.play.services.nearby)
     // Installs baseline-prof.txt on first run, so the code the bar and the
     // player use is compiled before it is needed rather than while it runs.
     implementation(libs.androidx.profileinstaller)
