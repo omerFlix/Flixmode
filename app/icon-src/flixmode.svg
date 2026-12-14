@@ -1,15 +1,38 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 256 256">
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
   <defs>
-    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#101722"/>
-      <stop offset="1" stop-color="#07120F"/>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#17152f"/>
+      <stop offset=".55" stop-color="#29204d"/>
+      <stop offset="1" stop-color="#101827"/>
     </linearGradient>
-    <radialGradient id="halo">
-      <stop offset="0" stop-color="#1B674B" stop-opacity=".42"/>
-      <stop offset="1" stop-color="#1B674B" stop-opacity="0"/>
-    </radialGradient>
+    <linearGradient id="f" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffb6e6"/>
+      <stop offset=".5" stop-color="#f5f1ff"/>
+      <stop offset="1" stop-color="#9be7ff"/>
+    </linearGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="16" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
   </defs>
-  <rect width="256" height="256" rx="60" fill="url(#background)"/>
-  <circle cx="128" cy="128" r="126" fill="url(#halo)"/>
-  <path d="M190 60H68V196M68 124H112C130 124 127 96 143 96S157 152 173 152 186 124 202 124" fill="none" stroke="#8DFFB1" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <circle cx="256" cy="268" r="205" fill="#a66bff" opacity=".12"/>
+  <text x="256" y="92" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="48" font-weight="800" letter-spacing="2" fill="#fff">Flixmode</text>
+  <g transform="translate(256 128)">
+    <rect x="-32" y="-18" width="64" height="36" rx="7" fill="#e30a17"/>
+    <circle cx="-5" cy="0" r="11" fill="#fff"/>
+    <circle cx="-1" cy="-3" r="9" fill="#e30a17"/>
+    <path d="M13 -9l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z" fill="#fff"/>
+  </g>
+  <path d="M355 180H171V390H224V307H325V258H224V231H355Z" fill="url(#f)" filter="url(#glow)" stroke="#fff" stroke-opacity=".35" stroke-width="4" stroke-linejoin="round"/>
+  <g transform="translate(165 438)">
+    <rect x="-66" y="-25" width="132" height="50" rx="16" fill="#ff0033"/>
+    <path d="M-10 -14L17 0-10 14Z" fill="#fff"/>
+    <text x="0" y="47" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" font-weight="700" fill="#fff">YOUTUBE</text>
+  </g>
+  <g transform="translate(347 438)">
+    <circle r="26" fill="#1ed760"/>
+    <path d="M-13 -8C-2 -12 11 -9 17 -4M-11 0C-2 -3 8 -1 13 3M-8 8C-1 6 6 8 10 11" fill="none" stroke="#101827" stroke-width="4" stroke-linecap="round"/>
+    <text x="0" y="47" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" font-weight="700" fill="#fff">SPOTIFY</text>
+  </g>
 </svg>
