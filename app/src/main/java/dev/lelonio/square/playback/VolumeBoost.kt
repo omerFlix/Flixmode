@@ -11,7 +11,7 @@ import kotlin.math.sign
  * A smooth limiter catches peaks once the requested gain would cross full
  * scale. Unlike hard clipping, the curve has no abrupt corner at the ceiling;
  * quiet passages still receive the full requested gain while hot transients
- * are compressed gently. This makes the 300% setting usable without turning
+ * are compressed gently. This makes the 350% setting usable without turning
  * every peak into the same squared-off waveform. Above 300%, a gentle low-shelf
  * reduction keeps the bass from dominating the extra headroom.
  */
