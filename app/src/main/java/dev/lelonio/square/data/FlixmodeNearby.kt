@@ -63,25 +63,26 @@ object FlixmodeNearby {
         override fun onPayloadReceived(endpointId: String, payload: Payload) {
             if (payload.type != Payload.Type.BYTES) return
             val bytes = payload.asBytes() ?: return
-            runCatching {
+            val command = runCatching {
                 val json = JSONObject(bytes.toString(Charsets.UTF_8))
                 if (json.optInt("v") != PROTOCOL_VERSION || json.optString("kind") != "playback") {
-                    return@runCatching
+                    null
+                } else {
+                    TrackCommand(
+                        action = json.optString("action", "play"),
+                        mediaId = json.optString("mediaId"),
+                        source = json.optString("source"),
+                        title = json.optString("title"),
+                        artist = json.optString("artist"),
+                        artworkUrl = json.optString("artworkUrl").takeIf(String::isNotBlank),
+                        positionMs = json.optLong("positionMs").coerceAtLeast(0),
+                        playing = json.optBoolean("playing", true),
+                    )
                 }
-                TrackCommand(
-                    action = json.optString("action", "play"),
-                    mediaId = json.optString("mediaId"),
-                    source = json.optString("source"),
-                    title = json.optString("title"),
-                    artist = json.optString("artist"),
-                    artworkUrl = json.optString("artworkUrl").takeIf(String::isNotBlank),
-                    positionMs = json.optLong("positionMs").coerceAtLeast(0),
-                    playing = json.optBoolean("playing", true),
-                )
-            }.onSuccess { command ->
-                if (command.mediaId.isNotBlank() && command.source.isNotBlank()) {
-                    _incoming.tryEmit(command)
-                }
+            }.getOrNull() ?: return
+
+            if (command.mediaId.isNotBlank() && command.source.isNotBlank()) {
+                _incoming.tryEmit(command)
             }
         }
 
