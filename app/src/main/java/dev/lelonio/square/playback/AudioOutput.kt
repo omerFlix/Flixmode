@@ -651,7 +651,7 @@ class AudioOutput {
             eightD.apply(data, sizeInBytes, channels, sampleRate, orbit)
         }
 
-        VolumeBoost.apply(data, sizeInBytes, AudioEffects.volumeBoost.value)
+        VolumeBoost.apply(data, sizeInBytes, AudioEffects.volumeBoost.value, channels, sampleRate)
 
         // The platform does it below this app when the light path is chosen, so
         // the packets go out untouched and the rate is set on the track itself.
