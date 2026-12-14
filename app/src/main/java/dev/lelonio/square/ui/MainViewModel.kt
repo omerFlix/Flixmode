@@ -5496,7 +5496,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             string(R.string.blend_invalid_playlist)
         }
 
-        val partnerTracks = if (spotifyPlaylist != null) {
+        val partnerSourceTracks = if (spotifyPlaylist != null) {
             check(container.spotifySignedIn) {
                 "Arkadaşının Spotify listesini okumak için Spotify hesabını da Flixmode'a bağlamalısın."
             }
@@ -5505,7 +5505,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             container.youtubeBackend.tracksOf(
                 "${dev.lelonio.square.backend.youtube.YouTubeBackend.PLAYLIST_PREFIX}$youtubePlaylistId",
             )
-        }.asSequence()
+        }
+        val partnerTracks = partnerSourceTracks.asSequence()
             .filterNot { it.isEpisode }
             .distinctBy { it.uri }
             .take(50)
