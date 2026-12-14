@@ -5500,6 +5500,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             check(container.spotifySignedIn) {
                 "Arkadaşının Spotify listesini okumak için Spotify hesabını da Flixmode'a bağlamalısın."
             }
+            check(container.webApi.isReady) {
+                "Spotify listesini okumak için Ayarlar'dan Spotify Web API bağlantısını tamamla."
+            }
             container.spotifyBackend.tracksOf("spotify:playlist:${spotifyPlaylist.id}")
         } else {
             container.youtubeBackend.tracksOf(
