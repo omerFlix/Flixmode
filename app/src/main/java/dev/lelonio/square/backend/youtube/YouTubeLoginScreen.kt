@@ -222,15 +222,6 @@ fun YouTubeLoginScreen(account: YouTubeAccount, onDone: () -> Unit) {
             }
         }
 
-        Text(
-            stringResource(R.string.youtube_sign_in_private),
-            style = MaterialTheme.typography.bodySmall,
-            color = ink.copy(alpha = 0.82f),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 8.dp),
-        )
-
         // How far the page has got, on a hairline under the header.
         val shown by androidx.compose.animation.core.animateFloatAsState(
             targetValue = progress / 100f,
