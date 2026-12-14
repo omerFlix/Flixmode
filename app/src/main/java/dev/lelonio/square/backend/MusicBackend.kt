@@ -199,6 +199,13 @@ interface MusicBackend {
         public: Boolean = false,
     ): CatalogPlaylist = throw UnsupportedOperationException()
 
+    /**
+     * Creates the destination playlist for a Blend. Spotify can mark it
+     * collaborative; backends without that capability create a normal playlist.
+     */
+    suspend fun createBlendPlaylist(name: String, description: String): CatalogPlaylist =
+        createPlaylist(name, description, public = false)
+
     /** Whether a new playlist can be given a description, a visibility and a cover. */
     val describesPlaylists: Boolean get() = false
 
@@ -236,6 +243,11 @@ interface MusicBackend {
     /** Appends a track to one of [writablePlaylists]. */
     suspend fun addToPlaylist(playlistUri: String, trackUri: String): Unit =
         throw UnsupportedOperationException()
+
+    /** Adds the resolved target-catalogue URIs, allowing APIs to batch writes. */
+    suspend fun addTracksToPlaylist(playlistUri: String, trackUris: List<String>) {
+        trackUris.distinct().forEach { addToPlaylist(playlistUri, it) }
+    }
 
     /** Takes a track back out of one of them. */
     suspend fun removeFromPlaylist(playlistUri: String, trackUri: String): Unit =
