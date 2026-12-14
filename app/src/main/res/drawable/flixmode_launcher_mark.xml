@@ -4,11 +4,34 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path android:fillColor="#FFF7F2FF" android:pathData="M76,20H32V88H45V59H70V47H45V33H76Z" />
-    <path android:fillColor="#FFE30A17" android:pathData="M42,7h24a4,4 0,0 1,4 4v10a4,4 0,0 1,-4 4H42a4,4 0,0 1,-4 -4V11a4,4 0,0 1,4 -4" />
-    <path android:fillColor="#FFFFFFFF" android:pathData="M49,11a5,5 0,1 0,0 10a5,5 0,1 0,0 -10 M52,10a4,4 0,1 0,0 8a4,4 0,1 0,0 -8 M60,12l1.2,2.4 2.7,0.4 -1.9,1.8 0.5,2.7 -2.5,-1.3 -2.4,1.3 0.5,-2.7 -1.9,-1.8 2.7,-0.4z" />
-    <path android:fillColor="#FFFF0033" android:pathData="M25,91h22a5,5 0,0 1,5 5v5a5,5 0,0 1,-5 5H25a5,5 0,0 1,-5 -5v-5a5,5 0,0 1,5 -5" />
-    <path android:fillColor="#FFFFFFFF" android:pathData="M29,93l13,5.5 -13,5.5z" />
-    <path android:fillColor="#FF1ED760" android:pathData="M76,91a10,10 0,1 0,0 20a10,10 0,1 0,0 -20" />
-    <path android:fillColor="#FF102018" android:pathData="M69,97c5,-3 12,-2 16,1l-1.5,2c-4,-3 -9,-3 -13,-1z M70,102c4,-2 9,-1 12,1l-1.5,2c-3,-2 -7,-2 -10,0z M72,107c3,-1 6,0 8,1l-1,2c-2,-1 -4,-1 -6,0z" />
+
+    <!-- Keep every element inside Android's adaptive-icon safe zone (21..87). -->
+    <!-- Turkish flag -->
+    <path
+        android:fillColor="#FFE30A17"
+        android:pathData="M40,23h28a3,3 0,0 1,3 3v6a3,3 0,0 1,-3 3H40a3,3 0,0 1,-3 -3v-6a3,3 0,0 1,3 -3" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M48,25a4,4 0,1 0,0 8a4,4 0,1 0,0 -8 M50,24a3.2,3.2 0,1 0,0 6.4a3.2,3.2 0,1 0,0 -6.4 M59,25l1,2 2.2,0.3 -1.6,1.5 0.4,2.2 -2,-1.1 -2,1.1 0.4,-2.2 -1.6,-1.5 2.2,-0.3z" />
+
+    <!-- Main Flixmode F -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M72,37H36V73H47V59H68V49H47V47H72Z" />
+
+    <!-- YouTube mark -->
+    <path
+        android:fillColor="#FFFF0033"
+        android:pathData="M29,77h17a4,4 0,0 1,4 4v3a4,4 0,0 1,-4 4H29a4,4 0,0 1,-4 -4v-3a4,4 0,0 1,4 -4" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M32,79.5l9,3 -9,3z" />
+
+    <!-- Spotify mark -->
+    <path
+        android:fillColor="#FF1ED760"
+        android:pathData="M66,77a7.5,7.5 0,1 0,0 15a7.5,7.5 0,1 0,0 -15" />
+    <path
+        android:fillColor="#FF102018"
+        android:pathData="M61,81c4,-2 9,-1.5 12,0.8l-1,1.5c-3,-2 -7,-2.3 -10,-0.7z M62,85c3,-1.5 7,-1 9,0.7l-1,1.4c-2,-1.4 -5,-1.7 -7,-0.6z M64,88.5c2,-0.8 4,-0.5 5.5,0.5l-1,1.2c-1.2,-0.8 -2.8,-1 -4.2,-0.3z" />
 </vector>
