@@ -1,11 +1,7 @@
 name: Release
 
-# A tag like v2.2.4 builds the signed APKs and leaves them on a draft release:
-# one per ABI and a universal one.
-# The notes are still written by hand, and publishing the draft is still a
-# person's decision. Run by hand, it builds and signs the same way but only
-# keeps the APK as an artifact, which is how the setup can be tried without
-# a release.
+# A version tag builds, signs and publishes all APK variants automatically.
+# A manual run without a tag builds signed APK artifacts for testing.
 on:
   push:
     tags: ['v*']
@@ -91,20 +87,24 @@ jobs:
             cp "$apk" "square-${{ steps.version.outputs.name }}-$abi.apk"
           done
 
-      - name: Draft release
+      - name: Publish release
         if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
-        # arm64 first, and on its own: the updater in 2.4.2 and earlier takes
-        # the first APK it finds, every phone that has one of those is 64-bit,
-        # and gh uploads several files at once in no fixed order.
+        # Upload arm64 first because older app updaters select the first APK.
+        # A new release is published immediately with generated release notes.
+        # If the tag already has a draft from an earlier attempt, upload the
+        # assets and publish that existing release instead.
         run: |
           name="square-${{ steps.version.outputs.name }}"
           if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" "$name-arm64-v8a.apk" --clobber
+            release_id=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$GITHUB_REF_NAME" --jq .id)
+            gh api "repos/$GITHUB_REPOSITORY/releases/$release_id" -X PATCH -F draft=false \
+              -f name="${{ steps.version.outputs.name }}"
           else
-            gh release create "$GITHUB_REF_NAME" "$name-arm64-v8a.apk" --draft \
-              --title "${{ steps.version.outputs.name }}" --notes ""
+            gh release create "$GITHUB_REF_NAME" "$name-arm64-v8a.apk" \
+              --title "${{ steps.version.outputs.name }}" --generate-notes
           fi
           gh release upload "$GITHUB_REF_NAME" "$name-armeabi-v7a.apk" "$name-universal.apk" --clobber
 

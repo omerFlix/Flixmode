@@ -1,17 +1,14 @@
 name: Bump version
 
-# Raises versionCode and versionName in app/build.gradle.kts, commits it to
-# main, and pushes a tag named after the new version. That tag starts the
-# Release workflow, which builds the signed APKs onto a draft release.
+# After a PR is merged into main, bump the patch version and push a tag.
+# The tag starts the Release workflow, which builds, signs and publishes APKs.
 #
-# Publishing the draft is still the last step: until it is published, the
-# app's update check does not see the new version.
-#
-# Needs a secret named RELEASE_TOKEN: a personal access token with the repo
-# and workflow scopes. The default token cannot start other workflows, so the
-# tag it pushes would not start the release.
+# RELEASE_TOKEN must have contents:write and actions/workflows permissions.
+# The default GITHUB_TOKEN cannot start the tag-triggered Release workflow.
 
 on:
+  pull_request:
+    types: [closed]
   workflow_dispatch:
     inputs:
       part:
@@ -25,6 +22,7 @@ permissions:
 
 jobs:
   bump:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -36,7 +34,7 @@ jobs:
 
       - name: Raise the version
         env:
-          PART: ${{ inputs.part }}
+          PART: ${{ github.event_name == 'workflow_dispatch' && inputs.part || 'patch' }}
         run: |
           file=app/build.gradle.kts
           code=$(sed -n 's/^ *versionCode = \([0-9]*\)$/\1/p' "$file")

@@ -808,14 +808,14 @@
     <string name="wrapped_chip" translatable="false">Wrapped</string>
     <string name="wrapped_for_you">Your top songs</string>
     <string name="blend">Blend</string>
-    <string name="blend_subtitle">Mix two listeners’ music tastes in one playlist</string>
+    <string name="blend_subtitle">Blend Spotify and YouTube Music playlists without locking the feature to one service</string>
     <string name="blend_dialog_title">Create a Flixmode Blend</string>
-    <string name="blend_explainer">Combines your recent top tracks with tracks from a playlist your friend shared, then creates a private collaborative playlist. Send collaborator invitations from Spotify after it is created.</string>
+    <string name="blend_explainer">Combines your recent or liked tracks with a playlist your friend shared from Spotify or YouTube Music, then creates a Blend in your selected music service.</string>
     <string name="blend_playlist_label">Your friend’s playlist link</string>
-    <string name="blend_playlist_hint">https://open.spotify.com/playlist/…</string>
+    <string name="blend_playlist_hint">Spotify or YouTube Music playlist link</string>
     <string name="blend_create">Create Blend</string>
-    <string name="blend_created">Blend is ready. Invite your friend as a collaborator from Spotify.</string>
-    <string name="blend_failed">Could not create the Blend. Check your Spotify connection and permissions.</string>
-    <string name="blend_invalid_playlist">Enter a valid Spotify playlist link.</string>
-    <string name="blend_requires_spotify">Switch to Spotify and sign in to create a Blend.</string>
+    <string name="blend_created">Blend is ready. Matched tracks were added to your selected music service.</string>
+    <string name="blend_failed">Could not create the Blend. Check your account connections and access to the shared playlist.</string>
+    <string name="blend_invalid_playlist">Enter a valid Spotify or YouTube Music playlist link.</string>
+    <string name="blend_requires_spotify">Sign in to the selected music service to create a Blend.</string>
 </resources>

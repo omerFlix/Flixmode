@@ -2110,11 +2110,7 @@ fun SquareApp(
                                 pinned = pinnedPlaylists,
                                 canEdit = viewModel.canEditPlaylists,
                                 onCreatePlaylist = { naming = NamingRequest(null) },
-                                onCreateBlend = if (backend == dev.lelonio.square.backend.BackendId.SPOTIFY) {
-                                    viewModel::createBlend
-                                } else {
-                                    null
-                                },
+                                onCreateBlend = viewModel::createBlend,
                                 onPlaylistMenu = {
                                     // Whose it is, from the library's own index;
                                     // unknown is still offered, as before.
