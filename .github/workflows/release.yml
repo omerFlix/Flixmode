@@ -20,6 +20,8 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Version
         id: version
@@ -51,10 +53,12 @@ jobs:
             git push origin HEAD:main
             git push origin "v$next"
             version="$next"
+            release_tag="v$next"
             echo "release=true" >> "$GITHUB_OUTPUT"
           else
             version=$(sed -n 's/^ *versionName = "\(.*\)"$/\1/p' app/build.gradle.kts)
             echo "release=true" >> "$GITHUB_OUTPUT"
+            release_tag="$GITHUB_REF_NAME"
             # A manually pushed tag must still match the app's actual version.
             if [ "$GITHUB_REF_TYPE" = tag ] && [ "v$version" != "$GITHUB_REF_NAME" ]; then
               echo "::error::tag $GITHUB_REF_NAME does not match versionName $version"
@@ -62,6 +66,7 @@ jobs:
             fi
           fi
           echo "name=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$release_tag" >> "$GITHUB_OUTPUT"
 
       - uses: ./.github/actions/setup
 
@@ -127,16 +132,17 @@ jobs:
         # assets and publish that existing release instead.
         run: |
           name="square-${{ steps.version.outputs.name }}"
-          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" "$name-arm64-v8a.apk" --clobber
-            release_id=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$GITHUB_REF_NAME" --jq .id)
+          release_tag="${{ steps.version.outputs.tag }}"
+          if gh release view "$release_tag" > /dev/null 2>&1; then
+            gh release upload "$release_tag" "$name-arm64-v8a.apk" --clobber
+            release_id=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$release_tag" --jq .id)
             gh api "repos/$GITHUB_REPOSITORY/releases/$release_id" -X PATCH -F draft=false \
               -f name="${{ steps.version.outputs.name }}"
           else
-            gh release create "$GITHUB_REF_NAME" "$name-arm64-v8a.apk" \
+            gh release create "$release_tag" "$name-arm64-v8a.apk" \
               --title "${{ steps.version.outputs.name }}" --generate-notes
           fi
-          gh release upload "$GITHUB_REF_NAME" "$name-armeabi-v7a.apk" "$name-universal.apk" --clobber
+          gh release upload "$release_tag" "$name-armeabi-v7a.apk" "$name-universal.apk" --clobber
 
       - uses: actions/upload-artifact@v7
         if: steps.version.outputs.release != 'true'
