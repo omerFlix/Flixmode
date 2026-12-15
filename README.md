@@ -31,7 +31,7 @@
 
 ## iOS
 
-An iOS version is planned. IPA and TestFlight availability will be announced when an iOS build is ready. No iOS IPA is published yet.
+An iOS beta project is under development in `ios/`. GitHub Actions builds an unsigned IPA package for sideloading workflows. The package must be re-signed with a valid Apple provisioning profile before direct installation. The first build is a UI prototype; streaming and account integrations are not implemented yet.
 
 ## Features
 
