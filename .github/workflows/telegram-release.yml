@@ -32,7 +32,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: master
+          ref: main
       - name: Read published release
         env:
           GH_TOKEN: ${{ github.token }}
