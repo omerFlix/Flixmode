@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/flixmode-icon.png" width="112" alt="Flixmode">
+  <img src="docs/flixmode-logo.webp" width="112" alt="Flixmode">
 </p>
 
 <h1 align="center">Flixmode</h1>
