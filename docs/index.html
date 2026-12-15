@@ -16,15 +16,15 @@
       --line: rgba(214, 255, 230, .12);
       --text: #eff8f1;
       --muted: #a2b4a7;
-      --green: #76f0a4;
-      --green-dark: #163c28;
+      --green: #e85bff;
+      --green-dark: #3b1557;
       --max: 1120px;
     }
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
     body {
       margin: 0;
-      background: radial-gradient(ellipse at 77% 7%, rgba(64, 182, 110, .12), transparent 34rem), var(--bg);
+      background: radial-gradient(ellipse at 77% 7%, rgba(177, 45, 255, .18), transparent 34rem), var(--bg);
       color: var(--text);
       font: 16px/1.6 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
@@ -46,16 +46,16 @@
     .lead { max-width: 590px; margin: 0; color: var(--muted); font-size: clamp(1.05rem, 2vw, 1.2rem); }
     .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 13px; margin-top: 32px; }
     .button { min-height: 52px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 0 20px; border: 1px solid var(--line); border-radius: 14px; background: #111a15; color: var(--text); font-weight: 700; text-decoration: none; transition: transform .18s ease, border-color .18s ease, background .18s ease; }
-    .button:hover { transform: translateY(-2px); border-color: rgba(118, 240, 164, .6); }
+    .button:hover { transform: translateY(-2px); border-color: rgba(232, 91, 255, .6); }
     .button.primary { border-color: var(--green); background: var(--green); color: #08140c; }
-    .button.primary:hover { background: #9af6ba; }
+    .button.primary:hover { background: #ff9be8; }
     .subnote { margin-top: 14px; color: #82968a; font-size: .82rem; }
     .visual { min-height: 370px; display: grid; place-items: center; position: relative; isolation: isolate; }
-    .orb { position: absolute; z-index: -1; width: min(29vw, 340px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgba(118, 240, 164, .17), rgba(38, 113, 67, .07) 52%, transparent 72%); filter: blur(5px); }
+    .orb { position: absolute; z-index: -1; width: min(29vw, 340px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgba(232, 91, 255, .17), rgba(38, 113, 67, .07) 52%, transparent 72%); filter: blur(5px); }
     .visual-card { width: min(100%, 355px); padding: 28px; border: 1px solid rgba(214, 255, 230, .18); border-radius: 28px; background: linear-gradient(145deg, rgba(25, 39, 31, .92), rgba(12, 19, 15, .96)); box-shadow: 0 30px 90px rgba(0,0,0,.38), inset 0 1px rgba(255,255,255,.06); transform: rotate(3deg); }
     .visual-head { display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: .82rem; }
     .live { width: 8px; height: 8px; margin-right: 7px; display: inline-block; border-radius: 99px; background: var(--green); box-shadow: 0 0 16px var(--green); }
-    .visual-logo { display: block; width: 92px; height: 92px; margin: 38px auto 22px; border-radius: 26px; box-shadow: 0 0 46px rgba(118,240,164,.14); }
+    .visual-logo { display: block; width: 92px; height: 92px; margin: 38px auto 22px; border-radius: 26px; box-shadow: 0 0 46px rgba(232,91,255,.14); }
     .track { text-align: center; font-size: 1.05rem; font-weight: 730; }
     .track small { display: block; margin-top: 3px; color: var(--muted); font-size: .85rem; font-weight: 450; }
     .wave { height: 54px; display: flex; align-items: center; justify-content: center; gap: 5px; margin: 27px 0 22px; }
@@ -70,14 +70,14 @@
     .downloads { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
     .download-card, .feature, .step { border: 1px solid var(--line); border-radius: 19px; background: linear-gradient(150deg, rgba(21, 32, 26, .92), rgba(13, 19, 16, .95)); }
     .download-card { display: flex; min-height: 230px; flex-direction: column; padding: 23px; }
-    .download-card.recommended { border-color: rgba(118,240,164,.5); box-shadow: inset 0 0 0 1px rgba(118,240,164,.08); }
+    .download-card.recommended { border-color: rgba(232,91,255,.5); box-shadow: inset 0 0 0 1px rgba(232,91,255,.08); }
     .tag { color: var(--green); font-size: .72rem; font-weight: 750; letter-spacing: .1em; text-transform: uppercase; }
     .download-card h3 { margin: 13px 0 5px; font-size: 1.18rem; letter-spacing: -.025em; }
     .download-card p { flex: 1; margin: 0 0 18px; color: var(--muted); font-size: .9rem; }
     .button.full { width: 100%; min-height: 47px; }
     .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
     .feature { min-height: 190px; padding: 24px; }
-    .feature-icon { width: 42px; height: 42px; display: grid; place-items: center; margin-bottom: 20px; border: 1px solid rgba(118,240,164,.25); border-radius: 13px; background: rgba(118,240,164,.08); color: var(--green); font-size: 1.1rem; }
+    .feature-icon { width: 42px; height: 42px; display: grid; place-items: center; margin-bottom: 20px; border: 1px solid rgba(232,91,255,.25); border-radius: 13px; background: rgba(232,91,255,.08); color: var(--green); font-size: 1.1rem; }
     .feature h3 { margin: 0 0 8px; font-size: 1.08rem; }
     .feature p { margin: 0; color: var(--muted); font-size: .91rem; }
     .install { display: grid; grid-template-columns: .8fr 1.2fr; gap: 54px; align-items: start; }
@@ -88,7 +88,7 @@
     .step-num { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 11px; background: var(--green-dark); color: var(--green); font-size: .86rem; font-weight: 750; }
     .step h3 { margin: 0 0 4px; font-size: .98rem; }
     .step p { margin: 0; color: var(--muted); font-size: .89rem; }
-    .notice { margin-top: 18px; padding: 15px 17px; border-left: 2px solid var(--green); background: rgba(118,240,164,.055); color: var(--muted); font-size: .86rem; }
+    .notice { margin-top: 18px; padding: 15px 17px; border-left: 2px solid var(--green); background: rgba(232,91,255,.055); color: var(--muted); font-size: .86rem; }
     footer { padding: 30px 0 42px; border-top: 1px solid var(--line); color: var(--muted); font-size: .84rem; }
     .footer-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 15px; }
     .footer-links { display: flex; flex-wrap: wrap; gap: 18px; }
@@ -112,6 +112,7 @@
     <a class="brand" href="#home" aria-label="Flixmode ana sayfa"><img src="flixmode-icon.png" alt=""><span>Flixmode</span></a>
     <nav class="nav" aria-label="Ana menü">
       <a href="#features">Özellikler</a>
+      <a href="#ios">iOS</a>
       <a href="#install">Kurulum</a>
       <a href="https://github.com/omerFlix/Flixmode" target="_blank" rel="noreferrer">GitHub ↗</a>
     </nav>
@@ -165,6 +166,17 @@
           </article>
         </div>
         <p class="subnote" id="release-status" aria-live="polite">İndirme bağlantıları GitHub’daki son sürüme göre güncellenir.</p>
+      </div>
+    </section>
+
+
+    <section id="ios" aria-labelledby="ios-title">
+      <div class="wrap">
+        <div class="section-head">
+          <div><div class="eyebrow">Yakında</div><h2 id="ios-title">Flixmode iOS'a<br>geliyor.</h2></div>
+          <p>iPhone ve iPad desteği planlanıyor. IPA ve TestFlight dağıtımı, iOS sürümü hazır olduğunda duyurulacak.</p>
+        </div>
+        <div class="notice">iOS sürümü henüz yayımlanmadı. Şu anda indirilebilir bir IPA bulunmuyor.</div>
       </div>
     </section>
 
