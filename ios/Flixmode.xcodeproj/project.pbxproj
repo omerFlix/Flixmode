@@ -10,7 +10,7 @@
   A10000000000000000000004 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlixmodeApp.swift; sourceTree = "<group>"; };
   A10000000000000000000005 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
   A10000000000000000000006 = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-  A10000000000000000000007 = {isa = PBXFileReference; lastKnownFileType = image.webp; path = flixmode-logo.webp; sourceTree = "<group>"; };
+  A10000000000000000000007 = {isa = PBXFileReference; lastKnownFileType = image.webp; path = Resources/flixmode-logo.webp; sourceTree = "<group>"; };
   A10000000000000000000008 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Flixmode.app; sourceTree = BUILT_PRODUCTS_DIR; };
   A10000000000000000000011 = {isa = PBXBuildFile; fileRef = A10000000000000000000004; };
   A10000000000000000000012 = {isa = PBXBuildFile; fileRef = A10000000000000000000005; };
