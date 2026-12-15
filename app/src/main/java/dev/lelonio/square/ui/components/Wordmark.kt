@@ -97,12 +97,13 @@ fun AppLockup(
 ) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         if (plate == null) {
-            AppGlyph(iconSize)
+            BrandImage(iconSize)
         } else {
             AppPlate(iconSize, plate)
         }
         Spacer(Modifier.width(iconSize * 0.32f))
         FlixmodeWordmark(nameHeight)
+        Text("BETA", modifier = Modifier.padding(start = 7.dp), color = androidx.compose.material3.MaterialTheme.colorScheme.primary, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
     }
 }
 
