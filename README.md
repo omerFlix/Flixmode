@@ -29,6 +29,10 @@
 | **Artist** | **Album** | **Glass settings** |
 | ![An artist's page](docs/screenshots/artist-2.png) | ![An album](docs/screenshots/album-2.png) | ![The glass settings](docs/screenshots/glass-3.png) |
 
+## iOS
+
+An iOS version is planned. IPA and TestFlight availability will be announced when an iOS build is ready. No iOS IPA is published yet.
+
 ## Features
 
 ### Two sources, one app
