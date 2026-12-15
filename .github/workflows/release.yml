@@ -24,14 +24,44 @@ jobs:
       - name: Version
         id: version
         run: |
-          version=$(sed -n 's/^ *versionName = "\(.*\)"$/\1/p' app/build.gradle.kts)
-          echo "name=$version" >> "$GITHUB_OUTPUT"
-          # A tag that says one version over a build that says another would
-          # publish an update the app then offers again forever.
-          if [ "$GITHUB_REF_TYPE" = tag ] && [ "v$version" != "$GITHUB_REF_NAME" ]; then
-            echo "::error::tag $GITHUB_REF_NAME does not match versionName $version"
-            exit 1
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            # A manual release always takes the next patch after the highest
+            # existing version tag, so a failed/empty prior release is not reused.
+            latest=$(git tag --list 'v[0-9]*' | sort -V | tail -n 1)
+            if [ -z "$latest" ]; then
+              echo "::error::No existing version tag found"
+              exit 1
+            fi
+            current="${latest#v}"
+            IFS=. read -r major minor patch <<< "$current"
+            next="$major.$minor.$((patch + 1))"
+            old_name=$(sed -n 's/^ *versionName = "\(.*\)"$/\1/p' app/build.gradle.kts)
+            old_code=$(sed -n 's/^ *versionCode = \([0-9]*\)$/\1/p' app/build.gradle.kts)
+            if [ -z "$old_name" ] || [ -z "$old_code" ]; then
+              echo "::error::Could not read versionName/versionCode from app/build.gradle.kts"
+              exit 1
+            fi
+            sed -i "s/versionName = \"$old_name\"/versionName = \"$next\"/" app/build.gradle.kts
+            sed -i "s/versionCode = $old_code/versionCode = $((old_code + 1))/" app/build.gradle.kts
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add app/build.gradle.kts
+            git commit -m "chore(release): v$next"
+            git tag "v$next"
+            git push origin HEAD:main
+            git push origin "v$next"
+            version="$next"
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          else
+            version=$(sed -n 's/^ *versionName = "\(.*\)"$/\1/p' app/build.gradle.kts)
+            echo "release=true" >> "$GITHUB_OUTPUT"
+            # A manually pushed tag must still match the app's actual version.
+            if [ "$GITHUB_REF_TYPE" = tag ] && [ "v$version" != "$GITHUB_REF_NAME" ]; then
+              echo "::error::tag $GITHUB_REF_NAME does not match versionName $version"
+              exit 1
+            fi
           fi
+          echo "name=$version" >> "$GITHUB_OUTPUT"
 
       - uses: ./.github/actions/setup
 
@@ -88,7 +118,7 @@ jobs:
           done
 
       - name: Publish release
-        if: github.ref_type == 'tag'
+        if: steps.version.outputs.release == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         # Upload arm64 first because older app updaters select the first APK.
@@ -109,7 +139,7 @@ jobs:
           gh release upload "$GITHUB_REF_NAME" "$name-armeabi-v7a.apk" "$name-universal.apk" --clobber
 
       - uses: actions/upload-artifact@v7
-        if: github.ref_type != 'tag'
+        if: steps.version.outputs.release != 'true'
         with:
           name: square-${{ steps.version.outputs.name }}-signed
           path: square-${{ steps.version.outputs.name }}-*.apk
