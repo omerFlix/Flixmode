@@ -1,9 +1,11 @@
 package dev.lelonio.square.ui.components
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.clip
 import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -21,6 +24,11 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.material3.Text
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.padding
 import dev.lelonio.square.R
 import dev.lelonio.square.ui.theme.Ink
 
@@ -98,6 +106,12 @@ fun AppLockup(
     }
 }
 
+
+@Composable
+private fun BrandImage(size: Dp, modifier: Modifier = Modifier) {
+    Image(painter = painterResource(R.drawable.flixmode_brand), contentDescription = "Flixmode", contentScale = ContentScale.Fit, modifier = modifier.size(size).clip(RoundedCornerShape(size * 0.22f)))
+}
+
 /**
  * The mark on a round pane of the app's own glass.
  *
@@ -147,7 +161,7 @@ fun AppPlate(
                     ),
                 )
             }
-            AppGlyph(size * 0.58f)
+            BrandImage(size * 0.82f)
         }
     }
 }
