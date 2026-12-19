@@ -121,7 +121,7 @@ def main():
         try:
             telegram_call(
                 bot_token, "sendDocument",
-                {"chat_id": CHANNEL, "caption": f"📱 Flixmode Android · {tag}\n{filename}"},
+                {"chat_id": CHANNEL, "caption": f"{'🍎 Flixmode iOS' if filename.lower().endswith('.ipa') else '📱 Flixmode Android'} · {tag}\n{filename}"},
                 ("document", filename, raw),
             )
             sent += 1
