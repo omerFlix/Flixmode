@@ -115,7 +115,7 @@ def main():
     sent = 0
     for asset in assets:
         filename = asset["name"]
-        if not filename.lower().endswith(".apk"):
+        if not filename.lower().endswith((".apk", ".ipa")):
             continue
         raw, _ = request(asset["browser_download_url"])
         try:
@@ -129,14 +129,15 @@ def main():
             print(f"Could not upload {filename}: {exc}", file=sys.stderr)
             send_text(bot_token, f"📥 {filename} (Telegram yüklemesi başarısız):\n{asset['browser_download_url']}")
 
-    # Attach the newest available iOS beta artifact. It is unsigned and is
+    # If the release has no IPA asset, attach the newest available iOS beta artifact. It is
     # explicitly labelled as a prototype, not a ready-to-install App Store IPA.
     artifacts = github_json(f"/repos/{REPO}/actions/artifacts?per_page=100", github_token).get("artifacts", [])
     ipa_artifacts = [
         a for a in artifacts
         if a.get("name") == "Flixmode-iOS-Beta-unsigned-IPA" and not a.get("expired")
     ]
-    if ipa_artifacts:
+    release_has_ipa = any(a["name"].lower().endswith(".ipa") for a in assets)
+    if not release_has_ipa and ipa_artifacts:
         artifact = sorted(ipa_artifacts, key=lambda a: a.get("created_at", ""), reverse=True)[0]
         zip_bytes, _ = request(
             artifact["archive_download_url"],
@@ -162,7 +163,7 @@ def main():
                     send_text(bot_token, "🍎 iOS IPA Telegram'a yüklenemedi. İmzasız beta artefaktı GitHub Actions'ta bulunuyor.")
             else:
                 send_text(bot_token, "🍎 iOS beta artefaktında IPA dosyası bulunamadı.")
-    else:
+    elif not release_has_ipa:
         send_text(bot_token, "🍎 Bu yayın için erişilebilir iOS IPA artefaktı bulunamadı.")
 
     send_text(bot_token, f"✅ Flixmode {tag} duyurusu tamamlandı. Telegram'a yüklenen dosya: {sent}")
