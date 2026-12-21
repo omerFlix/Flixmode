@@ -651,13 +651,12 @@ class AudioOutput {
             eightD.apply(data, sizeInBytes, channels, sampleRate, orbit)
         }
 
-        VolumeBoost.apply(data, sizeInBytes, AudioEffects.volumeBoost.value, channels, sampleRate)
-
-        // The platform does it below this app when the light path is chosen, so
-        // the packets go out untouched and the rate is set on the track itself.
+        // Equalise before master gain so the volume control never changes the
+        // bass curve. The platform applies the playback rate below this app.
         if (lightEffects) {
             synchronized(this) { applyPlatformRate() }
             equalizer.apply(data, sizeInBytes, channels, sampleRate)
+            VolumeBoost.apply(data, sizeInBytes, AudioEffects.volumeBoost.value, channels, sampleRate)
             writeAll(output, data, sizeInBytes, generation)
             return
         }
@@ -685,11 +684,13 @@ class AudioOutput {
             // EqualizerAudioProcessor. Its own view of the buffer, so the
             // equaliser's reads leave the position the write starts from.
             equalizer.apply(stretched.duplicate(), size, channels, sampleRate)
+            VolumeBoost.apply(stretched, size, AudioEffects.volumeBoost.value, channels, sampleRate)
             writeAll(output, stretched, size, generation)
             return
         }
 
         equalizer.apply(data, sizeInBytes, channels, sampleRate)
+        VolumeBoost.apply(data, sizeInBytes, AudioEffects.volumeBoost.value, channels, sampleRate)
         writeAll(output, data, sizeInBytes, generation)
     }
 
