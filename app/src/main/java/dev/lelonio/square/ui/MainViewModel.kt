@@ -5492,7 +5492,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             is com.metrolist.innertube.utils.YouTubeUrlParser.ParsedUrl.Album -> {
                 // YouTube Music uses the same URL shape for albums and user
                 // playlists. User-created IDs start with PL; album IDs do not.
-                val prefix = if (parsed.id.startsWith("PL")) {
+                val prefix = if (parsed.id == "LM" || parsed.id.startsWith("PL")) {
                     dev.lelonio.square.backend.youtube.YouTubeBackend.PLAYLIST_PREFIX
                 } else {
                     dev.lelonio.square.backend.youtube.YouTubeBackend.ALBUM_PREFIX

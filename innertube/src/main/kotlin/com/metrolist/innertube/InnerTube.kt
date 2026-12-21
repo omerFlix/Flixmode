@@ -345,8 +345,9 @@ class InnerTube {
         params: String? = null,
         continuation: String? = null,
         setLogin: Boolean = false,
+        forceAnonymous: Boolean = false,
     ): HttpResponse {
-        val signed = setLogin || useLoginForBrowse
+        val signed = !forceAnonymous && (setLogin || useLoginForBrowse)
         return try {
             browseOnce(client, browseId, params, continuation, signed)
         } catch (e: ClientRequestException) {

@@ -12,6 +12,8 @@ data class PlaylistPage(
     val songs: List<SongItem>,
     val songsContinuation: String?,
     val continuation: String?,
+    /** Whether the first page used the signed-in session; continuations must match it. */
+    val authenticated: Boolean = true,
 ) {
     companion object {
         fun fromMusicResponsiveListItemRenderer(renderer: MusicResponsiveListItemRenderer): SongItem? {

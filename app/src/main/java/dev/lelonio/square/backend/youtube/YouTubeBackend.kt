@@ -652,7 +652,7 @@ class YouTubeBackend(private val account: YouTubeAccount) : MusicBackend {
         var token = first.songsContinuation ?: first.continuation
         var pages = 0
         while (token != null && songs.size < cap && pages++ < PLAYLIST_MAX_PAGES) {
-            val page = YouTube.playlistContinuation(token).getOrNull() ?: break
+            val page = YouTube.playlistContinuation(token, first.authenticated).getOrNull() ?: break
             if (page.songs.isEmpty()) break
             songs += page.songs
             token = page.continuation

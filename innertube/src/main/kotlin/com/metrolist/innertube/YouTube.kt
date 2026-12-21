@@ -992,13 +992,62 @@ object YouTube {
 
     suspend fun playlist(playlistId: String): Result<PlaylistPage> =
         runCatching {
-            val response =
-                innerTube
-                    .browse(
+            val normalizedId = playlistId.removePrefix("VL")
+            val browseId = "VL$normalizedId"
+
+            // Public and unlisted playlists should not depend on a Google
+            // session. Besides making shared links work before sign-in, this
+            // avoids sending account-sync data with a public browse request.
+            // Private playlists are retried with the signed-in session when an
+            // anonymous response does not contain a playlist page.
+            val authenticated = normalizedId == "LM"
+            val response = if (authenticated) {
+                innerTube.browse(
+                    client = WEB_REMIX,
+                    browseId = browseId,
+                    setLogin = true,
+                ).body<BrowseResponse>()
+            } else {
+                val anonymous = try {
+                    innerTube.browse(
                         client = WEB_REMIX,
-                        browseId = "VL$playlistId",
+                        browseId = browseId,
+                        forceAnonymous = true,
+                    ).body<BrowseResponse>()
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    null
+                }
+
+                val sections = anonymous?.let { page ->
+                    page.contents?.twoColumnBrowseResultsRenderer
+                        ?.tabs?.firstOrNull()?.tabRenderer?.content?.sectionListRenderer?.contents
+                        .orEmpty() + page.contents?.singleColumnBrowseResultsRenderer
+                        ?.tabs?.firstOrNull()?.tabRenderer?.content?.sectionListRenderer?.contents
+                        .orEmpty()
+                }.orEmpty()
+                val secondary = anonymous?.contents?.twoColumnBrowseResultsRenderer
+                    ?.secondaryContents?.sectionListRenderer?.contents.orEmpty()
+                val headerTitle = sections.firstOrNull()?.let { section ->
+                    section.musicResponsiveHeaderRenderer?.title?.runs?.firstOrNull()?.text
+                        ?: section.musicEditablePlaylistDetailHeaderRenderer?.header
+                            ?.musicResponsiveHeaderRenderer?.title?.runs?.firstOrNull()?.text
+                } ?: anonymous?.header?.musicHeaderRenderer?.title?.runs?.firstOrNull()?.text
+                val hasPlaylistShelf = (sections + secondary).any { section ->
+                    section.musicPlaylistShelfRenderer != null || section.musicShelfRenderer != null
+                }
+
+                if (anonymous != null && (headerTitle?.isNotBlank() == true || hasPlaylistShelf)) {
+                    anonymous
+                } else {
+                    innerTube.browse(
+                        client = WEB_REMIX,
+                        browseId = browseId,
                         setLogin = true,
                     ).body<BrowseResponse>()
+                }
+            }
             val base =
                 response.contents
                     ?.twoColumnBrowseResultsRenderer
@@ -1192,17 +1241,22 @@ object YouTube {
                         ?.sectionListRenderer
                         ?.continuations
                         ?.getContinuation(),
+                authenticated = authenticated,
             )
         }
 
-    suspend fun playlistContinuation(continuation: String): Result<PlaylistContinuationPage> =
+    suspend fun playlistContinuation(
+        continuation: String,
+        authenticated: Boolean = true,
+    ): Result<PlaylistContinuationPage> =
         runCatching {
             val response =
                 innerTube
                     .browse(
                         client = WEB_REMIX,
                         continuation = continuation,
-                        setLogin = true,
+                        setLogin = authenticated,
+                        forceAnonymous = !authenticated,
                     ).body<BrowseResponse>()
 
             val mainContents: List<MusicShelfRenderer.Content> =
