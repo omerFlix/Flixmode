@@ -954,11 +954,27 @@ private fun BlendEntry(
     var error by remember { mutableStateOf<String?>(null) }
     var blends by remember { mutableStateOf(emptyList<Pair<String, String>>()) }
     var membersById by remember { mutableStateOf(emptyMap<String, List<String>>()) }
+    var selectedBlend by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var sharedTracks by remember { mutableStateOf(emptyList<dev.lelonio.square.data.BlendRepository.SharedTrack>()) }
 
     LaunchedEffect(repository) {
         val registration = repository.observeMyBlends(
             onChange = { blends = it },
             onError = { error = it.message ?: "Blend listesi yüklenemedi." },
+        )
+        try {
+            awaitCancellation()
+        } finally {
+            registration.remove()
+        }
+    }
+
+    LaunchedEffect(selectedBlend?.first) {
+        val blendId = selectedBlend?.first ?: return@LaunchedEffect
+        val registration = repository.observeTracks(
+            blendId = blendId,
+            onChange = { sharedTracks = it },
+            onError = { error = it.message ?: "Blend şarkıları yüklenemedi." },
         )
         try {
             awaitCancellation()
@@ -1017,7 +1033,7 @@ private fun BlendEntry(
             Row(
                 Modifier.fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
-                    .clickable { onOpenBlend(blendId, name) }
+                    .clickable { selectedBlend = blendId to name }
                     .padding(start = 68.dp, bottom = 8.dp, end = 8.dp, top = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -1041,6 +1057,61 @@ private fun BlendEntry(
                 }
             }
         }
+    }
+
+    selectedBlend?.let { (blendId, name) ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = {
+                selectedBlend = null
+                sharedTracks = emptyList()
+            },
+            title = { Text(name) },
+            text = {
+                Column {
+                    Text(
+                        membersById[blendId]?.takeIf { it.isNotEmpty() }
+                            ?.joinToString(" · ") ?: "Ortak üyeler yükleniyor…",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = InkDim,
+                    )
+                    Text(
+                        if (sharedTracks.isEmpty()) "Henüz ortak şarkı yok."
+                        else "Ortak şarkılar · ${sharedTracks.size}",
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.padding(top = 10.dp, bottom = 8.dp),
+                    )
+                    LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {
+                        items(sharedTracks, key = { it.id }) { track ->
+                            Column(Modifier.fillMaxWidth().padding(vertical = 7.dp)) {
+                                Text(track.name, style = MaterialTheme.typography.bodyMedium)
+                                Text(track.artist, style = MaterialTheme.typography.bodySmall, color = InkDim)
+                            }
+                        }
+                    }
+                    error?.let {
+                        Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            },
+            confirmButton = {
+                Row {
+                    androidx.compose.material3.TextButton(
+                        onClick = {
+                            selectedBlend = null
+                            sharedTracks = emptyList()
+                        },
+                    ) { Text(stringResource(R.string.cancel)) }
+                    androidx.compose.material3.TextButton(
+                        enabled = sharedTracks.isNotEmpty(),
+                        onClick = {
+                            selectedBlend = null
+                            sharedTracks = emptyList()
+                            onOpenBlend(blendId, name)
+                        },
+                    ) { Text("Oynatıcıda aç") }
+                }
+            },
+        )
     }
 
     if (dialogOpen) {
