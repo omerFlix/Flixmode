@@ -319,7 +319,7 @@ private fun Modifier.retreat(shown: () -> Float): Modifier = this
     }
 
 private enum class Stage {
-    COVER, LYRICS, EFFECTS, INFO, QUEUE, DEVICES, ADD_TO_PLAYLIST, CANVAS, VIDEO
+    COVER, LYRICS, EFFECTS, INFO, QUEUE, DEVICES, NEARBY, ADD_TO_PLAYLIST, CANVAS, VIDEO
 }
 
 @UnstableApi
@@ -1222,7 +1222,7 @@ fun PlayerScreen(
                                 PlayerPanel.DEVICES
                             }
                         },
-                        connectAvailable = connectAvailable,
+                        onOpenNearby = {\n                            panel = if (panel == PlayerPanel.NEARBY) PlayerPanel.NONE else PlayerPanel.NEARBY\n                        },\n                        connectAvailable = connectAvailable,
                         onAnotherDevice = onAnotherDevice,
                         onWatchVideo = onWatchVideo,
                         videoOn = videoOn,
@@ -2486,6 +2486,13 @@ private fun TopBar(
                     tint = panelTint(videoOn),
                 )
             }
+        }
+        GlassButton(backdrop, onClick = onOpenNearby) {
+            Icon(
+                PhosphorIcons.Regular.Devices,
+                contentDescription = "Yakındaki cihazları senkronize et",
+                tint = panelTint(panel == PlayerPanel.NEARBY),
+            )
         }
         if (connectAvailable) {
             val jam by dev.lelonio.square.data.Jam.session.collectAsStateWithLifecycle()
