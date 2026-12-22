@@ -1,0 +1,136 @@
+package dev.lelonio.square.data
+
+import com.google.android.gms.tasks.Task
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.ListenerRegistration
+import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.SetOptions
+import kotlinx.coroutines.suspendCancellableCoroutine
+import java.security.SecureRandom
+import java.util.Base64
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+
+/** Firestore is the canonical shared list; provider playlists remain user-owned. */
+class BlendRepository(
+    private val auth: FirebaseAuth = FirebaseAuth.getInstance(),
+    private val db: FirebaseFirestore = FirebaseFirestore.getInstance(),
+) {
+    data class Invite(val blendId: String, val token: String) {
+        val deepLink: String get() = "flixmode://blend/$token"
+    }
+    data class SharedTrack(
+        val id: String, val uri: String, val name: String, val artist: String,
+        val artworkUrl: String?, val addedBy: String, val addedAt: Long,
+    )
+
+    suspend fun ensureIdentity(): String {
+        auth.currentUser?.uid?.let { return it }
+        return auth.signInAnonymously().awaitResult().user?.uid
+            ?: error("Flixmode kimliği oluşturulamadı.")
+    }
+
+    /** Creates a shared Blend and a cryptographically random, single-use invite. */
+    suspend fun create(displayName: String, avatarUrl: String? = null): Invite {
+        val uid = ensureIdentity()
+        val blendRef = db.collection("blends").document()
+        val token = newToken()
+        val inviteRef = db.collection("blendInvites").document(token)
+        val batch = db.batch()
+        batch.set(blendRef, mapOf(
+            "name" to "Flixmode Blend", "ownerUid" to uid,
+            "memberUids" to listOf(uid),
+            "members" to listOf(mapOf("uid" to uid, "displayName" to displayName.take(80), "avatarUrl" to avatarUrl)),
+            "createdAt" to FieldValue.serverTimestamp(),
+        ))
+        batch.set(inviteRef, mapOf(
+            "blendId" to blendRef.id, "ownerUid" to uid,
+            "acceptedBy" to null, "createdAt" to FieldValue.serverTimestamp(),
+        ))
+        batch.commit().awaitResult()
+        return Invite(blendRef.id, token)
+    }
+
+    /** Adds the accepting account to the shared member list in the same transaction as consuming the invite. */
+    suspend fun accept(deepLinkOrToken: String, displayName: String, avatarUrl: String? = null): String {
+        val uid = ensureIdentity()
+        val token = deepLinkOrToken.substringAfterLast('/').trim()
+        require(token.matches(Regex("[A-Za-z0-9_-]{32}"))) { "Blend davet bağlantısı geçersiz." }
+        val inviteRef = db.collection("blendInvites").document(token)
+        val invite = inviteRef.get().awaitResult()
+        require(invite.exists()) { "Blend daveti bulunamadı veya daha önce kullanıldı." }
+        val blendId = invite.getString("blendId") ?: error("Davet kaydı bozuk.")
+        val blendRef = db.collection("blends").document(blendId)
+        return db.runTransaction { tx ->
+            val currentInvite = tx.get(inviteRef)
+            val currentBlend = tx.get(blendRef)
+            check(currentInvite.exists() && currentInvite.get("acceptedBy") == null) {
+                "Bu Blend daveti daha önce kullanılmış."
+            }
+            val members = (currentBlend.get("members") as? List<*>)
+                ?.filterIsInstance<Map<String, Any?>>()?.toMutableList() ?: mutableListOf()
+            if (members.none { it["uid"] == uid }) {
+                members += mapOf("uid" to uid, "displayName" to displayName.take(80), "avatarUrl" to avatarUrl)
+            }
+            tx.update(blendRef, mapOf("memberUids" to FieldValue.arrayUnion(uid), "members" to members))
+            tx.update(inviteRef, "acceptedBy", uid)
+            blendId
+        }.awaitResult()
+    }
+
+    suspend fun addTrack(blendId: String, track: CatalogTrack): String {
+        val uid = ensureIdentity()
+        val id = track.uri.hashCode().toUInt().toString(16)
+        db.collection("blends").document(blendId).collection("tracks").document(id).set(mapOf(
+            "uri" to track.uri, "name" to track.name, "artist" to track.artist,
+            "artworkUrl" to track.artworkUrl, "addedBy" to uid,
+            "addedAt" to FieldValue.serverTimestamp(),
+        ), SetOptions.merge()).awaitResult()
+        return id
+    }
+
+    fun observeTracks(
+        blendId: String,
+        onChange: (List<SharedTrack>) -> Unit,
+        onError: (Exception) -> Unit = {},
+    ): ListenerRegistration = db.collection("blends").document(blendId).collection("tracks")
+        .orderBy("addedAt", Query.Direction.ASCENDING)
+        .addSnapshotListener { snapshot, error ->
+            if (error != null) { onError(error); return@addSnapshotListener }
+            onChange(snapshot?.documents.orEmpty().mapNotNull { doc ->
+                val uri = doc.getString("uri") ?: return@mapNotNull null
+                SharedTrack(
+                    id = doc.id, uri = uri, name = doc.getString("name").orEmpty(),
+                    artist = doc.getString("artist").orEmpty(), artworkUrl = doc.getString("artworkUrl"),
+                    addedBy = doc.getString("addedBy").orEmpty(),
+                    addedAt = doc.getTimestamp("addedAt")?.toDate()?.time ?: 0L,
+                )
+            })
+        }
+
+    fun observeBlend(
+        blendId: String,
+        onChange: (Map<String, Any>?) -> Unit,
+        onError: (Exception) -> Unit = {},
+    ): ListenerRegistration = db.collection("blends").document(blendId).addSnapshotListener { snapshot, error ->
+        if (error != null) onError(error)
+        else onChange(snapshot?.takeIf { it.exists() }?.data)
+    }
+
+    private fun newToken(): String =
+        Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(24).also { SecureRandom().nextBytes(it) })
+}
+
+private suspend fun <T> Task<T>.awaitResult(): T = suspendCancellableCoroutine { continuation ->
+    addOnCompleteListener { task ->
+        if (!continuation.isActive) return@addOnCompleteListener
+        if (task.isSuccessful) {
+            @Suppress("UNCHECKED_CAST")
+            continuation.resume(task.result as T)
+        } else {
+            continuation.resumeWithException(task.exception ?: IllegalStateException("Firebase işlemi başarısız."))
+        }
+    }
+}

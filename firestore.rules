@@ -1,0 +1,45 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isMember(blendId) {
+      return signedIn()
+        && request.auth.uid in get(/databases/$(database)/documents/blends/$(blendId)).data.memberUids;
+    }
+
+    match /blends/{blendId} {
+      allow create: if signedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.memberUids == [request.auth.uid]
+        && request.resource.data.members.size() == 1;
+      allow read: if isMember(blendId);
+      allow update: if signedIn()
+        && request.auth.uid in resource.data.memberUids
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'memberUids'])
+        && request.resource.data.memberUids.hasAll(resource.data.memberUids)
+        && request.resource.data.memberUids.size() <= resource.data.memberUids.size() + 1;
+      allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
+
+      match /tracks/{trackId} {
+        allow read: if isMember(blendId);
+        allow create, update: if isMember(blendId)
+          && request.resource.data.addedBy == request.auth.uid
+          && request.resource.data.keys().hasOnly(['uri', 'name', 'artist', 'artworkUrl', 'addedBy', 'addedAt']);
+        allow delete: if isMember(blendId);
+      }
+    }
+
+    match /blendInvites/{token} {
+      allow create: if signedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.acceptedBy == null;
+      allow read: if signedIn();
+      allow update: if signedIn()
+        && resource.data.acceptedBy == null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['acceptedBy'])
+        && request.resource.data.acceptedBy == request.auth.uid
+        && getAfter(/databases/$(database)/documents/blends/$(resource.data.blendId)).data.memberUids.hasAny([request.auth.uid]);
+      allow delete: if false;
+    }
+  }
+}
