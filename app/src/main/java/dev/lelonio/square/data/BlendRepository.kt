@@ -49,6 +49,11 @@ class BlendRepository(
             "blendId" to blendRef.id, "ownerUid" to uid,
             "acceptedBy" to null, "createdAt" to FieldValue.serverTimestamp(),
         ))
+        batch.set(db.collection("users").document(uid).collection("blends").document(blendRef.id), mapOf(
+            "blendId" to blendRef.id,
+            "name" to "Flixmode Blend",
+            "createdAt" to FieldValue.serverTimestamp(),
+        ))
         batch.commit().awaitResult()
         return Invite(blendRef.id, token)
     }
@@ -63,6 +68,11 @@ class BlendRepository(
         require(invite.exists()) { "Blend daveti bulunamadı veya daha önce kullanıldı." }
         val blendId = invite.getString("blendId") ?: error("Davet kaydı bozuk.")
         val blendRef = db.collection("blends").document(blendId)
+        val joinRef = blendRef.collection("joinRequests").document(uid)
+        val joinSnapshot = joinRef.get().awaitResult()
+        if (!joinSnapshot.exists()) {
+            joinRef.set(mapOf("uid" to uid, "blendId" to blendId, "token" to token)).awaitResult()
+        }
         return db.runTransaction { tx ->
             val currentInvite = tx.get(inviteRef)
             val currentBlend = tx.get(blendRef)
@@ -74,10 +84,13 @@ class BlendRepository(
             if (members.none { it["uid"] == uid }) {
                 members += mapOf("uid" to uid, "displayName" to displayName.take(80), "avatarUrl" to avatarUrl)
             }
-            val joinRef = blendRef.collection("joinRequests").document(uid)
-            tx.set(joinRef, mapOf("uid" to uid, "blendId" to blendId, "token" to token))
             tx.update(blendRef, mapOf("memberUids" to FieldValue.arrayUnion(uid), "members" to members))
             tx.update(inviteRef, "acceptedBy", uid)
+            tx.set(db.collection("users").document(uid).collection("blends").document(blendId), mapOf(
+                "blendId" to blendId,
+                "name" to (currentBlend.getString("name") ?: "Flixmode Blend"),
+                "createdAt" to FieldValue.serverTimestamp(),
+            ))
             blendId
         }.awaitResult()
     }
@@ -91,6 +104,22 @@ class BlendRepository(
             "addedAt" to FieldValue.serverTimestamp(),
         ), SetOptions.merge()).awaitResult()
         return id
+    }
+
+
+    suspend fun observeMyBlends(
+        onChange: (List<Pair<String, String>>) -> Unit,
+        onError: (Exception) -> Unit = {},
+    ): ListenerRegistration {
+        val uid = ensureIdentity()
+        return db.collection("users").document(uid).collection("blends")
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) { onError(error); return@addSnapshotListener }
+                onChange(snapshot?.documents.orEmpty().mapNotNull { doc ->
+                    val id = doc.getString("blendId") ?: return@mapNotNull null
+                    id to (doc.getString("name") ?: "Flixmode Blend")
+                })
+            }
     }
 
     fun observeTracks(
