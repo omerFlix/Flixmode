@@ -74,6 +74,8 @@ class BlendRepository(
             if (members.none { it["uid"] == uid }) {
                 members += mapOf("uid" to uid, "displayName" to displayName.take(80), "avatarUrl" to avatarUrl)
             }
+            val joinRef = blendRef.collection("joinRequests").document(uid)
+            tx.set(joinRef, mapOf("uid" to uid, "blendId" to blendId, "token" to token))
             tx.update(blendRef, mapOf("memberUids" to FieldValue.arrayUnion(uid), "members" to members))
             tx.update(inviteRef, "acceptedBy", uid)
             blendId
