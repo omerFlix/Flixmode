@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "363870793263",
+    "project_id": "flixmode-8d1ec",
+    "storage_bucket": "flixmode-8d1ec.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:363870793263:android:4b37be996c730956ab60da",
+        "android_client_info": {
+          "package_name": "dev.lelonio.square"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCTiHCDXCi6DWNEcQAWTUyRUorou67fe4s"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
