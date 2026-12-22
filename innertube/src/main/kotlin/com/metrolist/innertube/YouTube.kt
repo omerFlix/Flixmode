@@ -1178,7 +1178,7 @@ object YouTube {
                             ?.secondaryContents
                             ?.sectionListRenderer
                             ?.contents
-                            ?.firstOrNull()
+                            ?.firstOrNull { it.musicPlaylistShelfRenderer != null || it.musicShelfRenderer != null }
                     val twoColContents =
                         twoColShelf?.musicPlaylistShelfRenderer?.contents
                             ?: twoColShelf?.musicShelfRenderer?.contents
@@ -1191,7 +1191,7 @@ object YouTube {
                             ?.content
                             ?.sectionListRenderer
                             ?.contents
-                            ?.firstOrNull()
+                            ?.firstOrNull { it.musicPlaylistShelfRenderer != null || it.musicShelfRenderer != null }
                     val singleColContents =
                         singleColShelf?.musicPlaylistShelfRenderer?.contents
                             ?: singleColShelf?.musicShelfRenderer?.contents
@@ -1207,7 +1207,7 @@ object YouTube {
                             ?.secondaryContents
                             ?.sectionListRenderer
                             ?.contents
-                            ?.firstOrNull()
+                            ?.firstOrNull { it.musicPlaylistShelfRenderer != null || it.musicShelfRenderer != null }
                     val twoColContents =
                         twoColShelf?.musicPlaylistShelfRenderer?.contents
                             ?: twoColShelf?.musicShelfRenderer?.contents
@@ -1223,7 +1223,7 @@ object YouTube {
                             ?.content
                             ?.sectionListRenderer
                             ?.contents
-                            ?.firstOrNull()
+                            ?.firstOrNull { it.musicPlaylistShelfRenderer != null || it.musicShelfRenderer != null }
                     val singleColContents =
                         singleColShelf?.musicPlaylistShelfRenderer?.contents
                             ?: singleColShelf?.musicShelfRenderer?.contents
