@@ -101,6 +101,34 @@ class BlendRepository(
         }.awaitResult()
     }
 
+    fun isCurrentUserOwner(ownerUid: String?): Boolean =
+        !ownerUid.isNullOrBlank() && auth.currentUser?.uid == ownerUid
+
+    /** Deletes the shared Blend for everyone. Only its creator may perform this operation. */
+    suspend fun deleteBlendForEveryone(blendId: String) {
+        val uid = ensureIdentity()
+        val blendRef = db.collection("blends").document(blendId)
+        val snapshot = blendRef.get().awaitResult()
+        check(snapshot.exists()) { "Bu Blend zaten silinmiş." }
+        check(snapshot.getString("ownerUid") == uid) {
+            "Blend'i herkes için yalnızca oluşturan kişi silebilir."
+        }
+        val tracks = blendRef.collection("tracks").get().awaitResult().documents
+        tracks.chunked(400).forEach { chunk ->
+            val batch = db.batch()
+            chunk.forEach { batch.delete(it.reference) }
+            batch.commit().awaitResult()
+        }
+        blendRef.delete().awaitResult()
+        removeMyBlendReference(blendId)
+    }
+
+    suspend fun removeMyBlendReference(blendId: String) {
+        val uid = ensureIdentity()
+        db.collection("users").document(uid).collection("blends")
+            .document(blendId).delete().awaitResult()
+    }
+
     suspend fun addTrack(blendId: String, track: CatalogTrack): String {
         val uid = ensureIdentity()
         val id = MessageDigest.getInstance("SHA-256").digest(track.uri.toByteArray(Charsets.UTF_8))
