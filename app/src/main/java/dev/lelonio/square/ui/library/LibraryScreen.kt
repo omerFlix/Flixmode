@@ -424,7 +424,7 @@ fun LibraryScreen(
                             }
                         }
 
-                        if (filter == Filter.ALL) {
+                        if (filter == Filter.ALL || filter == Filter.PLAYLISTS) {
                             item(span = { GridItemSpan(maxLineSpan) }, key = "blend") { BlendEntry(onCreateBlend, onOpenPlaylist, onOpenBlend, state.displayName, state.avatarUrl) }
                         }
                         if (artists.isNotEmpty() && filter == Filter.ALL) {
@@ -463,7 +463,7 @@ fun LibraryScreen(
                         if (sideways) {
                             item(key = "heading") { Box(Modifier.bleed(20.dp)) { heading() } }
                         }
-                        if (filter == Filter.ALL) {
+                        if (filter == Filter.ALL || filter == Filter.PLAYLISTS) {
                             item(key = "blend") { BlendEntry(onCreateBlend, onOpenPlaylist, onOpenBlend, state.displayName, state.avatarUrl) }
                         }
                         item(key = "search") {
