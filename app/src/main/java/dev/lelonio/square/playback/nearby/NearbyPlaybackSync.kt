@@ -19,7 +19,7 @@ import java.util.concurrent.ConcurrentHashMap
  */
 object NearbyPlaybackSync {
     private const val SERVICE_ID = "dev.lelonio.square.nearby.playback"
-    private const val STRATEGY = Strategy.P2P_STAR
+    private val STRATEGY = Strategy.P2P_STAR
 
     data class Peer(val id: String, val name: String)
 
