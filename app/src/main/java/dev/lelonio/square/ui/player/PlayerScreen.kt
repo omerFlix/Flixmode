@@ -2401,6 +2401,7 @@ private fun TopBar(
     onOpenSource: (() -> Unit)?,
     onCollapse: () -> Unit,
     onOpenDevices: () -> Unit,
+    onOpenNearby: () -> Unit,
     connectAvailable: Boolean,
     onAnotherDevice: Boolean,
     /** Null when the track has no video to watch. */
