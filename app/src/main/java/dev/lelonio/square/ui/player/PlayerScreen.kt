@@ -319,7 +319,7 @@ private fun Modifier.retreat(shown: () -> Float): Modifier = this
     }
 
 private enum class Stage {
-    COVER, LYRICS, EFFECTS, INFO, QUEUE, DEVICES, ADD_TO_PLAYLIST, CANVAS, VIDEO
+    COVER, LYRICS, EFFECTS, INFO, QUEUE, DEVICES, NEARBY, ADD_TO_PLAYLIST, CANVAS, VIDEO
 }
 
 @UnstableApi
@@ -1222,6 +1222,9 @@ fun PlayerScreen(
                                 PlayerPanel.DEVICES
                             }
                         },
+                        onOpenNearby = {
+                            panel = if (panel == PlayerPanel.NEARBY) PlayerPanel.NONE else PlayerPanel.NEARBY
+                        },
                         connectAvailable = connectAvailable,
                         onAnotherDevice = onAnotherDevice,
                         onWatchVideo = onWatchVideo,
@@ -1417,6 +1420,7 @@ fun PlayerScreen(
                                 PlayerPanel.INFO -> Stage.INFO
                                 PlayerPanel.QUEUE -> Stage.QUEUE
                                 PlayerPanel.DEVICES -> Stage.DEVICES
+                                PlayerPanel.NEARBY -> Stage.NEARBY
                                 PlayerPanel.ADD_TO_PLAYLIST -> Stage.ADD_TO_PLAYLIST
                                 // On its side the cover is on the card to the
                                 // left, so the right half opens on the words, or
@@ -1584,6 +1588,10 @@ fun PlayerScreen(
 
                                 Stage.QUEUE -> Box(Modifier.fillMaxSize()) {
                                     QueueList(queue, queueActions)
+                                }
+
+                                Stage.NEARBY -> Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                                    NearbyPlaybackPanel()
                                 }
 
                                 Stage.DEVICES -> Box(
@@ -2420,6 +2428,7 @@ private fun TopBar(
                 PlayerPanel.INFO -> stringResource(R.string.credits)
                 PlayerPanel.QUEUE -> stringResource(R.string.queued)
                 PlayerPanel.DEVICES -> stringResource(R.string.play_on)
+                PlayerPanel.NEARBY -> "Yakındaki cihazlar"
                 PlayerPanel.ADD_TO_PLAYLIST -> stringResource(R.string.add_to_playlist)
                 // The source in place of the words "in riproduzione", which
                 // said nothing the screen was not already saying. What is worth
@@ -2486,6 +2495,13 @@ private fun TopBar(
                     tint = panelTint(videoOn),
                 )
             }
+        }
+        GlassButton(backdrop, onClick = onOpenNearby) {
+            Icon(
+                PhosphorIcons.Regular.Devices,
+                contentDescription = "Yakındaki cihazları senkronize et",
+                tint = panelTint(panel == PlayerPanel.NEARBY),
+            )
         }
         if (connectAvailable) {
             val jam by dev.lelonio.square.data.Jam.session.collectAsStateWithLifecycle()
@@ -3185,7 +3201,8 @@ private fun LyricsStage(
                     val sound = spelt?.getOrNull(index)?.takeIf { romanized && it.isNotBlank() }
                     line.copy(
                         translation = listOfNotNull(sound, meaning?.takeIf { it.isNotBlank() })
-                            .joinToString("\n")
+                            .joinToString("
+")
                             .ifEmpty { null },
                     )
                 },

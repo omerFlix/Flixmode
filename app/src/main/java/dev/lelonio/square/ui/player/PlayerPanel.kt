@@ -91,6 +91,7 @@ enum class PlayerPanel {
      * and sometimes did not, depending on which button had been pressed.
      */
     DEVICES,
+    NEARBY,
     ADD_TO_PLAYLIST,
 }
 

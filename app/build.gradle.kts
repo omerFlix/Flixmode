@@ -33,8 +33,8 @@ android {
         applicationId = "dev.lelonio.square"
         minSdk = 26
         targetSdk = 35
-        versionCode = 101
-        versionName = "2.13.22"
+        versionCode = 103
+        versionName = "2.13.24"
         buildConfigField("boolean", "VERBOSE_LOG", "false")
         buildConfigField("boolean", "GLASS_FLAGS", "false")
         externalNativeBuild { cmake { abiFilters += nativeAbis } }
@@ -102,6 +102,7 @@ dependencies {
     implementation(libs.timber)
     implementation("com.google.zxing:core:3.5.3")
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
+    implementation(libs.play.services.nearby)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.profileinstaller)
     implementation(libs.androidx.activity.compose)

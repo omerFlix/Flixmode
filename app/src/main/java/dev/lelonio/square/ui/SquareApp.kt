@@ -488,6 +488,8 @@ fun SquareApp(
     val playlist by viewModel.playlist.collectAsStateWithLifecycle()
     val takenOut by viewModel.takenOut.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val nearbyState by dev.lelonio.square.playback.nearby.NearbyPlaybackSync.state.collectAsStateWithLifecycle()
+    val nearbyFollower = nearbyState.connected.isNotEmpty() && !nearbyState.advertising
 
     // The session as it was left, so the player has something to draw before
     // the media controller connects. Read once, off the saved queue.
@@ -531,6 +533,70 @@ fun SquareApp(
     val remoteScope = rememberCoroutineScope()
     val onRemote: ((String) -> Unit) -> Unit = { action ->
         remote?.deviceId?.let { id -> remoteScope.launch(Dispatchers.IO) { action(id) } }
+    }
+
+    // Nearby playback: the advertising phone leads; the discovering device
+    // renders the same catalogue track locally and follows its transport.
+    androidx.compose.runtime.LaunchedEffect(nearbyState.connected, nearbyState.advertising, player, remote != null) {
+        if (nearbyState.connected.isEmpty()) return@LaunchedEffect
+        if (nearbyState.advertising) {
+            while (true) {
+                if (remote == null) {
+                    val uri = player?.currentMediaItem?.mediaId.orEmpty()
+                    if (uri.isNotBlank()) {
+                        dev.lelonio.square.playback.nearby.NearbyPlaybackSync.send(
+                            org.json.JSONObject().put("type", "snapshot")
+                                .put("uri", uri)
+                                .put("positionMs", player?.currentPosition ?: 0L)
+                                .put("playing", player?.isPlaying == true)
+                                .put("sentAt", System.currentTimeMillis()),
+                        )
+                    }
+                }
+                kotlinx.coroutines.delay(300)
+            }
+        } else {
+            dev.lelonio.square.playback.nearby.NearbyPlaybackSync.messages.collect { message ->
+                if (message.optString("type") != "snapshot") return@collect
+                val uri = message.optString("uri").takeIf { it.isNotBlank() } ?: return@collect
+                val sentAt = message.optLong("sentAt", System.currentTimeMillis())
+                val playing = message.optBoolean("playing", false)
+                val base = message.optLong("positionMs", 0L)
+                val target = base + if (playing) (System.currentTimeMillis() - sentAt).coerceIn(0L, 1500L) else 0L
+                if (local.mediaId != uri) {
+                    val track = viewModel.resolveNearbyTrack(uri)
+                    if (track == null) {
+                        dev.lelonio.square.playback.nearby.NearbyPlaybackSync.setError("Bu şarkı bu cihazın seçili müzik kaynağında bulunamadı")
+                    } else {
+                        onPlay(listOf(track), 0, null, false, "Yakındaki cihaz", target)
+                        if (!playing) {
+                            kotlinx.coroutines.delay(250)
+                            player?.pause()
+                        }
+                    }
+                } else {
+                    val current = player?.currentPosition ?: 0L
+                    if (kotlin.math.abs(target - current) > 450L) player?.seekTo(target)
+                    if (playing && player?.isPlaying != true) player?.play()
+                    if (!playing && player?.isPlaying == true) player?.pause()
+                }
+            }
+        }
+    }
+
+    // Transport commands from the tablet are executed by the advertising phone.
+    androidx.compose.runtime.LaunchedEffect(nearbyState.connected, nearbyState.advertising, player) {
+        if (nearbyState.connected.isEmpty() || !nearbyState.advertising) return@LaunchedEffect
+        dev.lelonio.square.playback.nearby.NearbyPlaybackSync.messages.collect { message ->
+            if (message.optString("type") != "control") return@collect
+            when (message.optString("action")) {
+                "play" -> player?.play()
+                "pause" -> player?.pause()
+                "seek" -> player?.seekTo(message.optLong("positionMs").coerceAtLeast(0L))
+                "next" -> player?.seekToNextMediaItem()
+                "previous" -> player?.seekToPreviousMediaItem()
+            }
+        }
     }
 
     // Playback coming back from another device: the queue it was playing is
@@ -2605,25 +2671,27 @@ fun SquareApp(
                                     scope.launch { expand.animateTo(1f, expandSpec) }
                                 },
                                 onTogglePlay = {
-                                    if (remote != null) {
+                                    if (nearbyFollower) {
+                                        dev.lelonio.square.playback.nearby.NearbyPlaybackSync.send(org.json.JSONObject().put("type", "control").put("action", if (local.isPlaying) "pause" else "play"))
+                                    } else if (remote != null) {
                                         val playing = remote?.playing == true
-                                        onRemote { id ->
-                                            if (playing) RemoteConnect.pause(id)
-                                            else RemoteConnect.play(id)
-                                        }
-                                    } else {
-                                        player?.togglePlay()
-                                    }
+                                        onRemote { id -> if (playing) RemoteConnect.pause(id) else RemoteConnect.play(id) }
+                                    } else player?.togglePlay()
                                 },
                                 onNext = {
-                                    if (remote != null) onRemote(RemoteConnect::next)
+                                    if (nearbyFollower) dev.lelonio.square.playback.nearby.NearbyPlaybackSync.send(org.json.JSONObject().put("type", "control").put("action", "next"))
+                                    else if (remote != null) onRemote(RemoteConnect::next)
                                     else player?.seekToNextMediaItem()
                                 },
                                 onPrevious = {
-                                    if (remote != null) onRemote(RemoteConnect::previous)
+                                    if (nearbyFollower) dev.lelonio.square.playback.nearby.NearbyPlaybackSync.send(org.json.JSONObject().put("type", "control").put("action", "previous"))
+                                    else if (remote != null) onRemote(RemoteConnect::previous)
                                     else player?.seekToPrevious()
                                 },
-                                onSeek = { positionMillis -> player?.seekTo(positionMillis) },
+                                onSeek = { positionMillis ->
+                                    if (nearbyFollower) dev.lelonio.square.playback.nearby.NearbyPlaybackSync.send(org.json.JSONObject().put("type", "control").put("action", "seek").put("positionMs", positionMillis))
+                                    else player?.seekTo(positionMillis)
+                                },
                             )
                         }
                     } else {
@@ -3354,7 +3422,8 @@ fun SquareApp(
                                 },
                                 onCollapse = { scope.launch { expand.animateTo(0f, expandSpec) } },
                                 onTogglePlay = {
-                                    if (remote != null) {
+                                    if (nearbyFollower) dev.lelonio.square.playback.nearby.NearbyPlaybackSync.send(org.json.JSONObject().put("type", "control").put("action", if (local.isPlaying) "pause" else "play"))
+                                    else if (remote != null) {
                                         val playing = remote?.playing == true
                                         onRemote { id ->
                                             if (playing) RemoteConnect.pause(id)
@@ -3365,7 +3434,8 @@ fun SquareApp(
                                     }
                                 },
                                 onNext = {
-                                    if (remote != null) onRemote(RemoteConnect::next)
+                                    if (nearbyFollower) dev.lelonio.square.playback.nearby.NearbyPlaybackSync.send(org.json.JSONObject().put("type", "control").put("action", "next"))
+                                    else if (remote != null) onRemote(RemoteConnect::next)
                                     // Skipping is about the song: a video has
                                     // nowhere of its own to go, and the queue
                                     // is held by the engine parked behind it.
@@ -3377,7 +3447,8 @@ fun SquareApp(
                                     }
                                 },
                                 onPrevious = {
-                                    if (remote != null) onRemote(RemoteConnect::previous)
+                                    if (nearbyFollower) dev.lelonio.square.playback.nearby.NearbyPlaybackSync.send(org.json.JSONObject().put("type", "control").put("action", "previous"))
+                                    else if (remote != null) onRemote(RemoteConnect::previous)
                                     else if (spotifyVideoOn) {
                                         dev.lelonio.square.backend.spotify
                                             .SpotifyVideoMode.skip(forward = false)
@@ -3386,7 +3457,8 @@ fun SquareApp(
                                     }
                                 },
                                 onSeek = { target ->
-                                    if (remote != null) {
+                                    if (nearbyFollower) dev.lelonio.square.playback.nearby.NearbyPlaybackSync.send(org.json.JSONObject().put("type", "control").put("action", "seek").put("positionMs", target))
+                                    else if (remote != null) {
                                         onRemote { id -> RemoteConnect.seek(id, target) }
                                     } else {
                                         player?.seekTo(target)

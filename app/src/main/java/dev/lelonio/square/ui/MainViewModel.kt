@@ -1013,6 +1013,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             name
         }
 
+    /**
+     * Resolves a track received from a nearby Flixmode peer using this device's
+     * currently selected catalogue. No stream URL or account token is sent
+     * over the local connection.
+     */
+    suspend fun resolveNearbyTrack(uri: String): CatalogTrack? =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                container.activeBackend.tracksOf(uri).firstOrNull { it.uri == uri }
+                    ?: container.activeBackend.tracksOf(uri).firstOrNull()
+            }.onFailure {
+                android.util.Log.w(TAG, "nearby track could not be resolved: ${describe(it)}")
+            }.getOrNull()
+        }
+
     fun openDevices() {
         _devices.value = _devices.value.copy(open = true)
         refreshDevices()

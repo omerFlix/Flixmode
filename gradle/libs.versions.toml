@@ -11,6 +11,7 @@ retrofit = "2.11.0"
 serialization = "1.7.3"
 ktor = "3.5.2"
 firebaseBom = "35.3.0"
+nearby = "19.5.1"
 
 [libraries]
 rive = { group = "app.rive", name = "rive-android", version.ref = "rive" }
@@ -28,6 +29,7 @@ firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "fir
 firebase-auth = { module = "com.google.firebase:firebase-auth" }
 firebase-firestore = { module = "com.google.firebase:firebase-firestore" }
 firebase-messaging = { module = "com.google.firebase:firebase-messaging" }
+play-services-nearby = { module = "com.google.android.gms:play-services-nearby", version.ref = "nearby" }
 
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
 compose-material3 = { module = "androidx.compose.material3:material3" }

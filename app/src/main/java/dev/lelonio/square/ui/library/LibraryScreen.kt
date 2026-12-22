@@ -955,7 +955,10 @@ private fun BlendEntry(
     var error by remember { mutableStateOf<String?>(null) }
     var blends by remember { mutableStateOf(emptyList<Pair<String, String>>()) }
     var membersById by remember { mutableStateOf(emptyMap<String, List<String>>()) }
+    var ownersById by remember { mutableStateOf(emptyMap<String, String>()) }
     var selectedBlend by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var deleteTarget by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var deletingBlend by remember { mutableStateOf(false) }
     var sharedTracks by remember { mutableStateOf(emptyList<dev.lelonio.square.data.BlendRepository.SharedTrack>()) }
 
     LaunchedEffect(repository) {
@@ -990,7 +993,16 @@ private fun BlendEntry(
             repository.observeBlend(
                 blendId = blendId,
                 onChange = { document ->
-                    val names = (document?.get("members") as? List<*>).orEmpty()
+                    if (document == null) {
+                        // A remote owner deleted this Blend; remove this member's stale library reference.
+                        scope.launch { runCatching { repository.removeMyBlendReference(blendId) } }
+                        membersById = membersById - blendId
+                        ownersById = ownersById - blendId
+                        blends = blends.filterNot { it.first == blendId }
+                        return@observeBlend
+                    }
+                    ownersById = ownersById + (blendId to document["ownerUid"]?.toString().orEmpty())
+                    val names = (document["members"] as? List<*>).orEmpty()
                         .mapNotNull { member ->
                             (member as? Map<*, *>)?.get("displayName")?.toString()
                                 ?.takeIf { it.isNotBlank() }
@@ -1060,8 +1072,50 @@ private fun BlendEntry(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+                if (repository.isCurrentUserOwner(ownersById[blendId])) {
+                    androidx.compose.material3.TextButton(
+                        enabled = !deletingBlend,
+                        onClick = { deleteTarget = blendId to name },
+                    ) { Text("Sil", color = MaterialTheme.colorScheme.error) }
+                }
             }
         }
+    }
+
+    deleteTarget?.let { (blendId, name) ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { if (!deletingBlend) deleteTarget = null },
+            title = { Text("Blend'i herkes için sil?") },
+            text = { Text("\"$name\" ve içindeki tüm ortak şarkılar iki tarafın kitaplığından kaldırılacak. Bu işlem geri alınamaz.") },
+            confirmButton = {
+                androidx.compose.material3.TextButton(
+                    enabled = !deletingBlend,
+                    onClick = {
+                        scope.launch {
+                            deletingBlend = true
+                            val result = runCatching { repository.deleteBlendForEveryone(blendId) }
+                            deletingBlend = false
+                            result.onSuccess {
+                                blends = blends.filterNot { it.first == blendId }
+                                membersById = membersById - blendId
+                                ownersById = ownersById - blendId
+                                deleteTarget = null
+                                if (selectedBlend?.first == blendId) selectedBlend = null
+                            }.onFailure {
+                                error = it.message ?: "Blend silinemedi."
+                                deleteTarget = null
+                            }
+                        }
+                    },
+                ) { Text(if (deletingBlend) "Siliniyor…" else "Herkes için sil") }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(
+                    enabled = !deletingBlend,
+                    onClick = { deleteTarget = null },
+                ) { Text(stringResource(R.string.cancel)) }
+            },
+        )
     }
 
     selectedBlend?.let { (blendId, name) ->
