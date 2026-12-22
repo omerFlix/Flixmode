@@ -2499,7 +2499,7 @@ private fun TopBar(
         }
         GlassButton(backdrop, onClick = onOpenNearby) {
             Icon(
-                PhosphorIcons.Regular.Devices,
+                PhosphorIcons.Regular.Broadcast,
                 contentDescription = "Yakındaki cihazları senkronize et",
                 tint = panelTint(panel == PlayerPanel.NEARBY),
             )
