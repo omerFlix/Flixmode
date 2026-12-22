@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import dev.lelonio.square.ui.glass.backdrop.Backdrop
 import dev.lelonio.square.R
 import dev.lelonio.square.data.CatalogPlaylist
+import dev.lelonio.square.data.CatalogTrack
 import dev.lelonio.square.data.sortedByRecentlyOpened
 import dev.lelonio.square.data.withLocalFilesFirst
 import dev.lelonio.square.data.withLikedSecond
@@ -152,6 +153,8 @@ fun LibraryScreen(
     onCreatePlaylist: () -> Unit = {},
     /** Creates a shared Flixmode Blend from a Spotify playlist URL/URI. */
     onCreateBlend: (suspend (String) -> CatalogPlaylist)? = null,
+    /** Starts a shared Blend queue in the app's existing player. */
+    onPlayBlend: (List<CatalogTrack>, Int, String, String) -> Unit = { _, _, _, _ -> },
     /** Long press: rename and delete live in a sheet, like a track's actions. */
     onPlaylistMenu: (CatalogPlaylist) -> Unit = {},
     /** The artists the account follows; empty leaves the shelf out entirely. */
@@ -422,7 +425,7 @@ fun LibraryScreen(
                         }
 
                         if (filter == Filter.ALL) {
-                            item(span = { GridItemSpan(maxLineSpan) }, key = "blend") { BlendEntry(onCreateBlend, onOpenPlaylist) }
+                            item(span = { GridItemSpan(maxLineSpan) }, key = "blend") { BlendEntry(onCreateBlend, onOpenPlaylist, onPlayBlend) }
                         }
                         if (artists.isNotEmpty() && filter == Filter.ALL) {
                             item(span = { GridItemSpan(maxLineSpan) }, key = "artists") {
@@ -461,7 +464,7 @@ fun LibraryScreen(
                             item(key = "heading") { Box(Modifier.bleed(20.dp)) { heading() } }
                         }
                         if (filter == Filter.ALL) {
-                            item(key = "blend") { BlendEntry(onCreateBlend, onOpenPlaylist) }
+                            item(key = "blend") { BlendEntry(onCreateBlend, onOpenPlaylist, onPlayBlend) }
                         }
                         item(key = "search") {
                             dev.lelonio.square.ui.components.ListSearchField(
@@ -939,6 +942,7 @@ private const val FADE_DISTANCE_PX = 140f
 private fun BlendEntry(
     onCreateBlend: (suspend (String) -> CatalogPlaylist)?,
     onOpenPlaylist: (CatalogPlaylist) -> Unit,
+    onPlayBlend: (List<CatalogTrack>, Int, String, String) -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -1059,7 +1063,23 @@ private fun BlendEntry(
                         modifier = Modifier.heightIn(max = 360.dp),
                     ) {
                         items(sharedTracks, key = { it.id }) { track ->
-                            Column(Modifier.fillMaxWidth().padding(vertical = 7.dp)) {
+                            val trackIndex = sharedTracks.indexOfFirst { it.id == track.id }
+                            Column(
+                                Modifier.fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .clickable {
+                                        val queue = sharedTracks.map { shared ->
+                                            CatalogTrack(
+                                                uri = shared.uri,
+                                                name = shared.name,
+                                                artist = shared.artist,
+                                                artworkUrl = shared.artworkUrl,
+                                            )
+                                        }
+                                        onPlayBlend(queue, trackIndex.coerceAtLeast(0), blendId, blendName)
+                                    }
+                                    .padding(vertical = 9.dp, horizontal = 6.dp),
+                            ) {
                                 Text(track.name, style = MaterialTheme.typography.bodyMedium)
                                 Text(track.artist, style = MaterialTheme.typography.bodySmall, color = InkDim)
                             }
@@ -1071,8 +1091,24 @@ private fun BlendEntry(
                 }
             },
             confirmButton = {
-                androidx.compose.material3.TextButton(onClick = { selectedBlend = null; sharedTracks = emptyList(); blendMembers = emptyList() }) {
-                    Text(stringResource(R.string.cancel))
+                Row {
+                    androidx.compose.material3.TextButton(
+                        enabled = sharedTracks.isNotEmpty(),
+                        onClick = {
+                            val queue = sharedTracks.map { shared ->
+                                CatalogTrack(uri = shared.uri, name = shared.name, artist = shared.artist, artworkUrl = shared.artworkUrl)
+                            }
+                            onPlayBlend(queue, 0, blendId, blendName)
+                            selectedBlend = null
+                            sharedTracks = emptyList()
+                            blendMembers = emptyList()
+                        },
+                    ) { Text("Tümünü çal") }
+                    androidx.compose.material3.TextButton(onClick = {
+                        selectedBlend = null
+                        sharedTracks = emptyList()
+                        blendMembers = emptyList()
+                    }) { Text(stringResource(R.string.cancel)) }
                 }
             },
         )
