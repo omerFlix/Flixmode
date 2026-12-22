@@ -152,6 +152,8 @@ fun LibraryScreen(
     onCreatePlaylist: () -> Unit = {},
     /** Creates a shared Flixmode Blend from a Spotify playlist URL/URI. */
     onCreateBlend: (suspend (String) -> CatalogPlaylist)? = null,
+    /** Opens a selected Firestore-backed Blend. */
+    onOpenBlend: (String, String) -> Unit = { _, _ -> },
     /** Long press: rename and delete live in a sheet, like a track's actions. */
     onPlaylistMenu: (CatalogPlaylist) -> Unit = {},
     /** The artists the account follows; empty leaves the shelf out entirely. */
@@ -422,7 +424,7 @@ fun LibraryScreen(
                         }
 
                         if (filter == Filter.ALL) {
-                            item(span = { GridItemSpan(maxLineSpan) }, key = "blend") { BlendEntry(onCreateBlend, onOpenPlaylist) }
+                            item(span = { GridItemSpan(maxLineSpan) }, key = "blend") { BlendEntry(onCreateBlend, onOpenPlaylist, onOpenBlend, state.displayName, state.avatarUrl) }
                         }
                         if (artists.isNotEmpty() && filter == Filter.ALL) {
                             item(span = { GridItemSpan(maxLineSpan) }, key = "artists") {
@@ -461,7 +463,7 @@ fun LibraryScreen(
                             item(key = "heading") { Box(Modifier.bleed(20.dp)) { heading() } }
                         }
                         if (filter == Filter.ALL) {
-                            item(key = "blend") { BlendEntry(onCreateBlend, onOpenPlaylist) }
+                            item(key = "blend") { BlendEntry(onCreateBlend, onOpenPlaylist, onOpenBlend, state.displayName, state.avatarUrl) }
                         }
                         item(key = "search") {
                             dev.lelonio.square.ui.components.ListSearchField(
@@ -939,6 +941,9 @@ private const val FADE_DISTANCE_PX = 140f
 private fun BlendEntry(
     onCreateBlend: (suspend (String) -> CatalogPlaylist)?,
     onOpenPlaylist: (CatalogPlaylist) -> Unit,
+    onOpenBlend: (String, String) -> Unit,
+    displayName: String,
+    avatarUrl: String?,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -948,6 +953,7 @@ private fun BlendEntry(
     var creating by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var blends by remember { mutableStateOf(emptyList<Pair<String, String>>()) }
+    var membersById by remember { mutableStateOf(emptyMap<String, List<String>>()) }
 
     LaunchedEffect(repository) {
         val registration = repository.observeMyBlends(
@@ -959,6 +965,25 @@ private fun BlendEntry(
         } finally {
             registration.remove()
         }
+    }
+
+    val blendIds = blends.map { it.first }
+    DisposableEffect(blendIds) {
+        val registrations = blends.map { (blendId, _) ->
+            repository.observeBlend(
+                blendId = blendId,
+                onChange = { document ->
+                    val names = (document?.get("members") as? List<*>).orEmpty()
+                        .mapNotNull { member ->
+                            (member as? Map<*, *>)?.get("displayName")?.toString()
+                                ?.takeIf { it.isNotBlank() }
+                        }.distinct()
+                    membersById = membersById + (blendId to names)
+                },
+                onError = { error = it.message ?: "Blend üyeleri yüklenemedi." },
+            )
+        }
+        onDispose { registrations.forEach { it.remove() } }
     }
 
     Column(Modifier.fillMaxWidth()) {
@@ -990,7 +1015,10 @@ private fun BlendEntry(
         }
         blends.forEach { (blendId, name) ->
             Row(
-                Modifier.fillMaxWidth().padding(start = 68.dp, bottom = 8.dp, end = 8.dp),
+                Modifier.fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable { onOpenBlend(blendId, name) }
+                    .padding(start = 68.dp, bottom = 8.dp, end = 8.dp, top = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
@@ -1002,7 +1030,14 @@ private fun BlendEntry(
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(name, style = MaterialTheme.typography.bodyMedium)
-                    Text("Ortak Blend • ${blendId.take(8)}", style = MaterialTheme.typography.bodySmall, color = InkDim)
+                    Text(
+                        membersById[blendId]?.takeIf { it.isNotEmpty() }?.joinToString(" · ")
+                            ?: "Ortak çalma listesi",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = InkDim,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }
@@ -1037,7 +1072,7 @@ private fun BlendEntry(
                                 creating = true
                                 error = null
                                 try {
-                                    repository.accept(inviteInput, "Flixmode kullanıcısı")
+                                    repository.accept(inviteInput, displayName, avatarUrl)
                                     inviteInput = ""
                                     dialogOpen = false
                                 } catch (failure: Exception) {
@@ -1053,7 +1088,7 @@ private fun BlendEntry(
                                 creating = true
                                 error = null
                                 try {
-                                    val invite = repository.create("Flixmode kullanıcısı")
+                                    val invite = repository.create(displayName, avatarUrl)
                                     val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
                                         type = "text/plain"
                                         putExtra(android.content.Intent.EXTRA_TEXT, invite.deepLink)
