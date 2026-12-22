@@ -948,6 +948,36 @@ private fun BlendEntry(
     var creating by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var blends by remember { mutableStateOf(emptyList<Pair<String, String>>()) }
+    var selectedBlend by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var sharedTracks by remember { mutableStateOf(emptyList<dev.lelonio.square.data.BlendRepository.SharedTrack>()) }
+    var blendMembers by remember { mutableStateOf(emptyList<String>()) }
+
+    LaunchedEffect(selectedBlend?.first) {
+        val blendId = selectedBlend?.first ?: return@LaunchedEffect
+        val tracksRegistration = repository.observeTracks(
+            blendId = blendId,
+            onChange = { sharedTracks = it },
+            onError = { error = it.message ?: "Blend şarkıları yüklenemedi." },
+        )
+        val blendRegistration = repository.observeBlend(
+            blendId = blendId,
+            onChange = { data ->
+                blendMembers = (data?.get("members") as? List<*>)
+                    .orEmpty()
+                    .mapNotNull { member ->
+                        (member as? Map<*, *>)?.get("displayName") as? String
+                    }
+                    .filter { it.isNotBlank() }
+            },
+            onError = { error = it.message ?: "Blend üyeleri yüklenemedi." },
+        )
+        try {
+            awaitCancellation()
+        } finally {
+            tracksRegistration.remove()
+            blendRegistration.remove()
+        }
+    }
 
     LaunchedEffect(repository) {
         val registration = repository.observeMyBlends(
@@ -990,7 +1020,10 @@ private fun BlendEntry(
         }
         blends.forEach { (blendId, name) ->
             Row(
-                Modifier.fillMaxWidth().padding(start = 68.dp, bottom = 8.dp, end = 8.dp),
+                Modifier.fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable { selectedBlend = blendId to name }
+                    .padding(start = 68.dp, bottom = 8.dp, end = 8.dp, top = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
@@ -1002,10 +1035,47 @@ private fun BlendEntry(
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(name, style = MaterialTheme.typography.bodyMedium)
-                    Text("Ortak Blend • ${blendId.take(8)}", style = MaterialTheme.typography.bodySmall, color = InkDim)
+                    Text("Ortak Blend • Açmak için dokun", style = MaterialTheme.typography.bodySmall, color = InkDim)
                 }
             }
         }
+    }
+
+    selectedBlend?.let { (blendId, blendName) ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { selectedBlend = null; sharedTracks = emptyList(); blendMembers = emptyList() },
+            title = { Text(blendName) },
+            text = {
+                Column {
+                    if (blendMembers.isNotEmpty()) {
+                        Text("Üyeler: " + blendMembers.joinToString(", "), style = MaterialTheme.typography.bodySmall)
+                    }
+                    Text(
+                        if (sharedTracks.isEmpty()) "Henüz ortak şarkı yok." else "Ortak şarkılar • ${sharedTracks.size}",
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.padding(top = 10.dp, bottom = 8.dp),
+                    )
+                    androidx.compose.foundation.lazy.LazyColumn(
+                        modifier = Modifier.heightIn(max = 360.dp),
+                    ) {
+                        items(sharedTracks, key = { it.id }) { track ->
+                            Column(Modifier.fillMaxWidth().padding(vertical = 7.dp)) {
+                                Text(track.name, style = MaterialTheme.typography.bodyMedium)
+                                Text(track.artist, style = MaterialTheme.typography.bodySmall, color = InkDim)
+                            }
+                        }
+                    }
+                    error?.let {
+                        Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = { selectedBlend = null; sharedTracks = emptyList(); blendMembers = emptyList() }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
     }
 
     if (dialogOpen) {
