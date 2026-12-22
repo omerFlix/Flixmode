@@ -1033,7 +1033,11 @@ private fun BlendEntry(
             Row(
                 Modifier.fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
-                    .clickable { selectedBlend = blendId to name }
+                    .clickable {
+                        selectedBlend = blendId to name
+                        sharedTracks = emptyList()
+                        error = null
+                    }
                     .padding(start = 68.dp, bottom = 8.dp, end = 8.dp, top = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
