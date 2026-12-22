@@ -1062,9 +1062,15 @@ private fun BlendEntry(
                 )
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(name, style = MaterialTheme.typography.bodyMedium)
+                    val memberNames = membersById[blendId].orEmpty()
+                    val blendTitle = if (memberNames.size >= 2) {
+                        memberNames.joinToString(" ve ") + " Blend"
+                    } else {
+                        name
+                    }
+                    Text(blendTitle, style = MaterialTheme.typography.bodyMedium)
                     Text(
-                        membersById[blendId]?.takeIf { it.isNotEmpty() }?.joinToString(" · ")
+                        memberNames.takeIf { it.isNotEmpty() }?.joinToString(" · ")
                             ?: "Ortak çalma listesi",
                         style = MaterialTheme.typography.bodySmall,
                         color = InkDim,
@@ -1119,12 +1125,18 @@ private fun BlendEntry(
     }
 
     selectedBlend?.let { (blendId, name) ->
+        val memberNames = membersById[blendId].orEmpty()
+        val blendTitle = if (memberNames.size >= 2) {
+            memberNames.joinToString(" ve ") + " Blend"
+        } else {
+            name
+        }
         androidx.compose.material3.AlertDialog(
             onDismissRequest = {
                 selectedBlend = null
                 sharedTracks = emptyList()
             },
-            title = { Text(name) },
+            title = { Text(blendTitle) },
             text = {
                 Column {
                     Text(
@@ -1165,7 +1177,7 @@ private fun BlendEntry(
                         onClick = {
                             selectedBlend = null
                             sharedTracks = emptyList()
-                            onOpenBlend(blendId, name)
+                            onOpenBlend(blendId, blendTitle)
                         },
                     ) { Text("Oynatıcıda aç") }
                 }
