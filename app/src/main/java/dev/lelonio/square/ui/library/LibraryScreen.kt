@@ -37,6 +37,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -75,6 +77,7 @@ import dev.lelonio.square.ui.theme.Ink
 import dev.lelonio.square.ui.theme.InkDim
 import dev.lelonio.square.ui.theme.softShadow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.awaitCancellation
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -939,121 +942,137 @@ private fun BlendEntry(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val repository = remember { dev.lelonio.square.data.BlendRepository() }
     var dialogOpen by remember { mutableStateOf(false) }
-    var partnerPlaylist by remember { mutableStateOf("") }
+    var inviteInput by remember { mutableStateOf("") }
     var creating by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var blends by remember { mutableStateOf(emptyList<Pair<String, String>>()) }
 
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .clickable {
-                if (onCreateBlend == null) {
-                    android.widget.Toast.makeText(
-                        context,
-                        R.string.blend_requires_spotify,
-                        android.widget.Toast.LENGTH_SHORT,
-                    ).show()
-                } else {
-                    dialogOpen = true
-                }
-            }
-            .padding(vertical = 10.dp, horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            Modifier
-                .size(56.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                painter = androidx.compose.ui.res.painterResource(R.drawable.ic_blend),
-                contentDescription = null,
-                modifier = Modifier.size(32.dp),
-                tint = MaterialTheme.colorScheme.onSurface,
-            )
-        }
-        Spacer(Modifier.width(12.dp))
-        Column {
-            Text(stringResource(R.string.blend), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.blend_subtitle), style = MaterialTheme.typography.bodySmall)
+    LaunchedEffect(repository) {
+        val registration = repository.observeMyBlends(
+            onChange = { blends = it },
+            onError = { error = it.message ?: "Blend listesi yüklenemedi." },
+        )
+        try {
+            awaitCancellation()
+        } finally {
+            registration.remove()
         }
     }
 
-    if (dialogOpen && onCreateBlend != null) {
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .clickable { dialogOpen = true }
+                .padding(vertical = 10.dp, horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                Modifier.size(56.dp).clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = androidx.compose.ui.res.painterResource(R.drawable.ic_blend),
+                    contentDescription = null,
+                    modifier = Modifier.size(32.dp),
+                    tint = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Column {
+                Text(stringResource(R.string.blend), style = MaterialTheme.typography.titleMedium)
+                Text("Ortak çalma listelerin", style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        blends.forEach { (blendId, name) ->
+            Row(
+                Modifier.fillMaxWidth().padding(start = 68.dp, bottom = 8.dp, end = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    painter = androidx.compose.ui.res.painterResource(R.drawable.ic_blend),
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(name, style = MaterialTheme.typography.bodyMedium)
+                    Text("Ortak Blend • ${blendId.take(8)}", style = MaterialTheme.typography.bodySmall, color = InkDim)
+                }
+            }
+        }
+    }
+
+    if (dialogOpen) {
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { if (!creating) dialogOpen = false },
-            title = { Text(stringResource(R.string.blend_dialog_title)) },
+            title = { Text("Flixmode Blend") },
             text = {
                 Column {
-                    Text(
-                        stringResource(R.string.blend_explainer),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = InkDim,
-                    )
+                    Text("Yeni bir ortak liste oluştur veya arkadaşının davet bağlantısını buraya yapıştır.")
                     androidx.compose.material3.OutlinedTextField(
-                        value = partnerPlaylist,
-                        onValueChange = { partnerPlaylist = it; error = null },
+                        value = inviteInput,
+                        onValueChange = { inviteInput = it; error = null },
                         enabled = !creating,
                         singleLine = true,
-                        label = { Text(stringResource(R.string.blend_playlist_label)) },
-                        placeholder = { Text(stringResource(R.string.blend_playlist_hint)) },
+                        label = { Text("Davet bağlantısı") },
+                        placeholder = { Text("flixmode://blend/...") },
                     )
                     error?.let {
-                        Text(
-                            it,
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodySmall,
-                        )
+                        Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                     }
                 }
             },
             confirmButton = {
-                androidx.compose.material3.TextButton(
-                    enabled = !creating && partnerPlaylist.isNotBlank(),
-                    onClick = {
-                        scope.launch {
-                            creating = true
-                            error = null
-                            try {
-                                val created = onCreateBlend(partnerPlaylist)
-                                dialogOpen = false
-                                partnerPlaylist = ""
-                                onOpenPlaylist(created)
-                                android.widget.Toast.makeText(
-                                    context,
-                                    R.string.blend_created,
-                                    android.widget.Toast.LENGTH_LONG,
-                                ).show()
-                            } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                                throw cancelled
-                            } catch (failure: Exception) {
-                                error = failure.message?.takeIf { it.isNotBlank() }
-                                    ?: context.getString(R.string.blend_failed)
-                            } finally {
-                                creating = false
+                Row {
+                    androidx.compose.material3.TextButton(
+                        enabled = !creating && inviteInput.isNotBlank(),
+                        onClick = {
+                            scope.launch {
+                                creating = true
+                                error = null
+                                try {
+                                    repository.accept(inviteInput, "Flixmode kullanıcısı")
+                                    inviteInput = ""
+                                    dialogOpen = false
+                                } catch (failure: Exception) {
+                                    error = failure.message ?: "Davet kabul edilemedi."
+                                } finally { creating = false }
                             }
-                        }
-                    },
-                ) {
-                    if (creating) {
-                        androidx.compose.material3.CircularProgressIndicator(
-                            Modifier.size(16.dp),
-                            strokeWidth = 2.dp,
-                        )
-                    } else {
-                        Text(stringResource(R.string.blend_create))
+                        },
+                    ) { Text("Daveti kabul et") }
+                    androidx.compose.material3.TextButton(
+                        enabled = !creating,
+                        onClick = {
+                            scope.launch {
+                                creating = true
+                                error = null
+                                try {
+                                    val invite = repository.create("Flixmode kullanıcısı")
+                                    val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                        type = "text/plain"
+                                        putExtra(android.content.Intent.EXTRA_TEXT, invite.deepLink)
+                                    }
+                                    context.startActivity(android.content.Intent.createChooser(send, "Blend davetini paylaş"))
+                                    dialogOpen = false
+                                } catch (failure: Exception) {
+                                    error = failure.message ?: "Blend oluşturulamadı."
+                                } finally { creating = false }
+                            }
+                        },
+                    ) {
+                        if (creating) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                        else Text("Blend oluştur")
                     }
                 }
             },
             dismissButton = {
-                androidx.compose.material3.TextButton(
-                    enabled = !creating,
-                    onClick = { dialogOpen = false },
-                ) {
+                androidx.compose.material3.TextButton(onClick = { if (!creating) dialogOpen = false }) {
                     Text(stringResource(R.string.cancel))
                 }
             },

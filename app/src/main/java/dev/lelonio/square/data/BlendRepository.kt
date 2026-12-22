@@ -93,6 +93,22 @@ class BlendRepository(
         return id
     }
 
+
+    suspend fun observeMyBlends(
+        onChange: (List<Pair<String, String>>) -> Unit,
+        onError: (Exception) -> Unit = {},
+    ): ListenerRegistration {
+        val uid = ensureIdentity()
+        return db.collection("users").document(uid).collection("blends")
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) { onError(error); return@addSnapshotListener }
+                onChange(snapshot?.documents.orEmpty().mapNotNull { doc ->
+                    val id = doc.getString("blendId") ?: return@mapNotNull null
+                    id to (doc.getString("name") ?: "Flixmode Blend")
+                })
+            }
+    }
+
     fun observeTracks(
         blendId: String,
         onChange: (List<SharedTrack>) -> Unit,

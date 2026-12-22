@@ -52,6 +52,16 @@ service cloud.firestore {
       }
     }
 
+
+    match /users/{uid}/blends/{blendId} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create: if signedIn() && request.auth.uid == uid
+        && getAfter(/databases/$(database)/documents/blends/$(blendId)).data.memberUids.hasAny([uid])
+        && request.resource.data.blendId == blendId;
+      allow update: if false;
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+
     match /blendInvites/{token} {
       allow create: if signedIn()
         && request.resource.data.ownerUid == request.auth.uid
