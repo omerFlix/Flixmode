@@ -78,6 +78,11 @@ class BlendRepository(
             tx.set(joinRef, mapOf("uid" to uid, "blendId" to blendId, "token" to token))
             tx.update(blendRef, mapOf("memberUids" to FieldValue.arrayUnion(uid), "members" to members))
             tx.update(inviteRef, "acceptedBy", uid)
+            tx.set(db.collection("users").document(uid).collection("blends").document(blendId), mapOf(
+                "blendId" to blendId,
+                "name" to (currentBlend.getString("name") ?: "Flixmode Blend"),
+                "createdAt" to FieldValue.serverTimestamp(),
+            ))
             blendId
         }.awaitResult()
     }
