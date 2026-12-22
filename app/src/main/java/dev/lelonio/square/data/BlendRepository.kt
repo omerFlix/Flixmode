@@ -9,6 +9,7 @@ import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.security.SecureRandom
+import java.security.MessageDigest
 import java.util.Base64
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -18,6 +19,11 @@ class BlendRepository(
     private val auth: FirebaseAuth = FirebaseAuth.getInstance(),
     private val db: FirebaseFirestore = FirebaseFirestore.getInstance(),
 ) {
+    companion object {
+        const val URI_PREFIX = "flixmode:blend:"
+        fun playlistUri(blendId: String): String = URI_PREFIX + blendId
+    }
+
     data class Invite(val blendId: String, val token: String) {
         val deepLink: String get() = "flixmode://blend/$token"
     }
@@ -97,7 +103,8 @@ class BlendRepository(
 
     suspend fun addTrack(blendId: String, track: CatalogTrack): String {
         val uid = ensureIdentity()
-        val id = track.uri.hashCode().toUInt().toString(16)
+        val id = MessageDigest.getInstance("SHA-256").digest(track.uri.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
         db.collection("blends").document(blendId).collection("tracks").document(id).set(mapOf(
             "uri" to track.uri, "name" to track.name, "artist" to track.artist,
             "artworkUrl" to track.artworkUrl, "addedBy" to uid,
