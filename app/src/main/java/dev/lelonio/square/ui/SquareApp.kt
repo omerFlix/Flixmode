@@ -3322,6 +3322,8 @@ fun SquareApp(
 
 }
 
+}
+
 /**
  * The colour every screen sits on, taken from what is playing.
  *
