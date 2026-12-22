@@ -127,6 +127,7 @@ import dev.lelonio.square.ui.glass.LiquidButton
 import dev.lelonio.square.ui.home.HomeScreen
 import dev.lelonio.square.ui.library.LibraryScreen
 import dev.lelonio.square.ui.library.PlaylistScreen
+import dev.lelonio.square.ui.library.BlendPickerDialog
 import dev.lelonio.square.ui.player.GlassFilm
 import dev.lelonio.square.ui.player.AddToPlaylistSheet
 import androidx.compose.ui.text.AnnotatedString
@@ -845,26 +846,7 @@ fun SquareApp(
     // The open track menu, if any. Held here because the menu is drawn above
     // everything the app puts over its screens.
     var trackMenu by remember { mutableStateOf<TrackMenuRequest?>(null) }
-    var blendTrackToAdd by remember { mutableStateOf<CatalogTrack?>(null) }
-    var blendChoices by remember { mutableStateOf(emptyList<Pair<String, String>>()) }
-    var blendAddBusy by remember { mutableStateOf<String?>(null) }
-    var blendAddError by remember { mutableStateOf<String?>(null) }
-    val blendRepository = remember { dev.lelonio.square.data.BlendRepository() }
-    LaunchedEffect(blendTrackToAdd) {
-        if (blendTrackToAdd == null) {
-            blendChoices = emptyList()
-            return@LaunchedEffect
-        }
-        val registration = blendRepository.observeMyBlends(
-            onChange = { blendChoices = it },
-            onError = { blendAddError = it.message ?: "Blend listesi yüklenemedi." },
-        )
-        try {
-            kotlinx.coroutines.awaitCancellation()
-        } finally {
-            registration.remove()
-        }
-    }
+    var blendTrackPending by remember { mutableStateOf<CatalogTrack?>(null) }
     // The playlist a long press opened the actions for.
     var playlistMenu by remember { mutableStateOf<CatalogPlaylist?>(null) }
     // What the menu may offer for the playlist it is open on. Defaults say yes,
@@ -1696,7 +1678,7 @@ fun SquareApp(
                 // something is reading it, and a panel over an unrecorded
                 // backdrop has nothing to refract — it came out flat.
                 var updateOpen by remember { mutableStateOf(false) }
-                val sheetsOpen = trackMenu != null || addToPlaylist.open || playlistMenu != null ||
+                val sheetsOpen = trackMenu != null || blendTrackPending != null || addToPlaylist.open || playlistMenu != null ||
                     sharedTrack != null || friendsOpen || updateOpen || sheetHost.open
                 // Kept on a little past the close, or the layer would stop
                 // being recorded while the sheet is still fading out over it
@@ -2131,8 +2113,9 @@ fun SquareApp(
                                 canEdit = viewModel.canEditPlaylists,
                                 onCreatePlaylist = { naming = NamingRequest(null) },
                                 onCreateBlend = viewModel::createBlend,
-                                onPlayBlend = { tracks, index, blendId, blendName ->
-                                    onPlay(tracks, index, "flixmode:blend:$blendId", false, blendName, 0L)
+                                onOpenBlend = { blendId, name ->
+                                    viewModel.openBlend(blendId, name)
+                                    navController.navigate(Routes.PLAYLIST) { launchSingleTop = true }
                                 },
                                 onPlaylistMenu = {
                                     // Whose it is, from the library's own index;
@@ -2311,7 +2294,7 @@ fun SquareApp(
                                         onPlay(
                                             tracks,
                                             index,
-                                            page.uri,
+                                            if (page.blendId == null) page.uri else null,
                                             asContext,
                                             source,
                                             0L,
@@ -2325,7 +2308,7 @@ fun SquareApp(
                                     // and the rest in any order (#71).
                                     onPlayInOrder = { tracks, asContext ->
                                         player?.shuffleModeEnabled = false
-                                        onPlay(tracks, 0, page.uri, asContext, source, 0L)
+                                        onPlay(tracks, 0, if (page.blendId == null) page.uri else null, asContext, source, 0L)
                                     },
                                     onShuffle = { tracks ->
                                         // Order does not matter: the player
@@ -2338,7 +2321,7 @@ fun SquareApp(
                                         onPlay(
                                             tracks,
                                             if (tracks.isEmpty()) 0 else tracks.indices.random(),
-                                            page.uri,
+                                            if (page.blendId == null) page.uri else null,
                                             false,
                                             source,
                                             0L,
@@ -3936,11 +3919,6 @@ fun SquareApp(
                             trackMenu = null
                             onEnqueue(menu.track)
                         }
-                        TrackSheetAction("Flixmode Blend'e ekle", PhosphorIcons.Regular.Plus) {
-                            blendTrackToAdd = menu.track
-                            blendAddError = null
-                            trackMenu = null
-                        }
                         // Writing to a playlist needs the account: Spotify's
                         // Web API, or a signed-in YouTube Music. With no
                         // network the entry would only ever fail.
@@ -3951,6 +3929,10 @@ fun SquareApp(
                                 trackMenu = null
                                 viewModel.openAddToPlaylist(menu.track.uri, menu.track.name)
                             }
+                        }
+                        if (!offlineNow) TrackSheetAction("Blend’e ekle", PhosphorIcons.Regular.Plus) {
+                            blendTrackPending = menu.track
+                            trackMenu = null
                         }
                         TrackSheetAction(stringResource(R.string.go_to_artist), PhosphorIcons.Regular.User) {
                             val track = menu.track
@@ -4088,51 +4070,11 @@ fun SquareApp(
                 }
 
 
-                blendTrackToAdd?.let { track ->
-                    androidx.compose.material3.AlertDialog(
-                        onDismissRequest = { if (blendAddBusy == null) blendTrackToAdd = null },
-                        title = { Text("Blend'e ekle") },
-                        text = {
-                            Column {
-                                Text(track.name, style = MaterialTheme.typography.bodyMedium)
-                                if (blendChoices.isEmpty()) {
-                                    Text(
-                                        "Henüz bir Blend'in yok. Önce Kitaplık'tan Blend oluştur veya davet kabul et.",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        modifier = Modifier.padding(top = 10.dp),
-                                    )
-                                }
-                                blendChoices.forEach { (blendId, blendName) ->
-                                    androidx.compose.material3.TextButton(
-                                        enabled = blendAddBusy == null,
-                                        onClick = {
-                                            blendAddBusy = blendId
-                                            blendAddError = null
-                                            scope.launch {
-                                                runCatching { blendRepository.addTrack(blendId, track) }
-                                                    .onSuccess {
-                                                        android.widget.Toast.makeText(context, "Şarkı $blendName listesine eklendi.", android.widget.Toast.LENGTH_SHORT).show()
-                                                        blendTrackToAdd = null
-                                                    }
-                                                    .onFailure { blendAddError = it.message ?: "Şarkı Blend'e eklenemedi." }
-                                                blendAddBusy = null
-                                            }
-                                        },
-                                    ) {
-                                        if (blendAddBusy == blendId) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                                        else Text(blendName)
-                                    }
-                                }
-                                blendAddError?.let {
-                                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                                }
-                            }
-                        },
-                        confirmButton = {
-                            androidx.compose.material3.TextButton(enabled = blendAddBusy == null, onClick = { blendTrackToAdd = null }) {
-                                Text(stringResource(R.string.cancel))
-                            }
-                        },
+                blendTrackPending?.let { track ->
+                    BlendPickerDialog(
+                        track = track,
+                        onDismiss = { blendTrackPending = null },
+                        onAdded = { blendTrackPending = null },
                     )
                 }
 

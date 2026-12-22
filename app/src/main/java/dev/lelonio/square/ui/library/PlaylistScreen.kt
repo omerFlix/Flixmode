@@ -365,7 +365,7 @@ fun PlaylistScreen(
     val shownSort = if (mixed) TrackSort.ORIGINAL else sort
     val shownDescending = descending && !mixed
 
-    val asContext = shownSort == TrackSort.ORIGINAL && !shownDescending && query.isBlank()
+    val asContext = state.blendId == null && shownSort == TrackSort.ORIGINAL && !shownDescending && query.isBlank()
 
     // The order on screen in Spotify's own words, for Soloist: a playlist
     // sorted this way is sent as itself with the sort named, as Spotify's app
