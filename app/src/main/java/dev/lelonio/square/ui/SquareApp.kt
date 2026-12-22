@@ -2703,7 +2703,8 @@ fun SquareApp(
                                 },
                             )
                           }
-                    } else null,
+                    } else null
+                    },
                     )
                     }
                 }
