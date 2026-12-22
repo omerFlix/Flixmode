@@ -47,6 +47,8 @@ object NearbyPlaybackSync {
 
     private val lifecycle = object : ConnectionLifecycleCallback() {
         override fun onConnectionInitiated(endpointId: String, info: ConnectionInfo) {
+            peers[endpointId] = Peer(endpointId, info.endpointName.ifBlank { "Flixmode cihazı" })
+            publish()
             val c = client ?: return
             c.acceptConnection(endpointId, payloadCallback)
                 .addOnFailureListener { fail(it) }
@@ -54,7 +56,6 @@ object NearbyPlaybackSync {
 
         override fun onConnectionResult(endpointId: String, result: ConnectionResolution) {
             if (result.status.isSuccess) {
-                peers[endpointId] = Peer(endpointId, "Flixmode")
                 publish()
             } else {
                 peers.remove(endpointId)
