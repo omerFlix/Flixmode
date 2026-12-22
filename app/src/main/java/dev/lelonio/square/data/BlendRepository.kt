@@ -145,7 +145,7 @@ class BlendRepository(
                     addedBy = doc.getString("addedBy").orEmpty(),
                     addedAt = doc.getTimestamp("addedAt")?.toDate()?.time ?: 0L,
                 )
-            })
+            }.distinctBy { it.uri })
         }
 
     fun observeBlend(
