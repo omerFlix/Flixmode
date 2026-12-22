@@ -25,6 +25,8 @@ import dev.lelonio.square.data.CatalogPlaylist
 import dev.lelonio.square.data.HomeShelf
 import dev.lelonio.square.data.SpotifyHome
 import dev.lelonio.square.data.CatalogTrack
+import dev.lelonio.square.data.BlendRepository
+import com.google.firebase.firestore.ListenerRegistration
 import dev.lelonio.square.data.ContextCacheStore
 import dev.lelonio.square.data.GatewayPage
 import dev.lelonio.square.data.LocalLibrary
@@ -136,6 +138,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     data class PlaylistState(
         val uri: String? = null,
+        /** Non-null only for a Firestore-backed collaborative Blend. */
+        val blendId: String? = null,
         val name: String = "",
         val artworkUrl: String? = null,
         val tracks: List<CatalogTrack> = emptyList(),
@@ -289,6 +293,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private var inFlight: Job? = null
     private var playlistJob: Job? = null
+    private val blendRepository by lazy { BlendRepository() }
+    private var blendTracksListener: ListenerRegistration? = null
+    private var blendDocumentListener: ListenerRegistration? = null
+    private var blendResolveJob: Job? = null
+    private val resolvedBlendTracks = ConcurrentHashMap<String, CatalogTrack>()
 
     // Signed out is a Spotify state. The other source works without an account
     // and has its library loading from the start, and reading only Spotify's
@@ -4467,6 +4476,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** And when it goes, so does everything behind it. */
     fun detailClosed() {
         pageOnScreen = false
+        stopBlendObservers()
         playlistJob?.cancel()
         _playlist.value = PlaylistState()
         clearPageHistory()
@@ -4479,6 +4489,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * the page underneath is then a tab, not another detail.
      */
     fun popPage(): Boolean {
+        stopBlendObservers()
         while (pageStack.isNotEmpty() && pageStack.last().uri == _playlist.value.uri) {
             pageStack.removeLast()
         }
@@ -4489,6 +4500,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
         playlistJob?.cancel()
         _playlist.value = previous
+        previous.blendId?.let(::observeBlendPage)
         _hasPreviousPage.value = pageStack.isNotEmpty()
         _pageDepth.value = pageStack.size
         return true
@@ -4619,7 +4631,133 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         return attributes to mix
     }
 
+
+    private fun stopBlendObservers() {
+        blendTracksListener?.remove()
+        blendTracksListener = null
+        blendDocumentListener?.remove()
+        blendDocumentListener = null
+        blendResolveJob?.cancel()
+        blendResolveJob = null
+    }
+
+    /** Opens the Firestore-backed collaborative list in the regular playlist/player surface. */
+    fun openBlend(blendId: String, name: String = "Flixmode Blend") {
+        val uri = BlendRepository.playlistUri(blendId)
+        if (_playlist.value.blendId == blendId) {
+            observeBlendPage(blendId)
+            return
+        }
+        _playlist.value.takeIf { pageOnScreen && it.uri != null && it.uri != uri }?.let {
+            if (pageStack.lastOrNull()?.uri != it.uri) {
+                pageStack.addLast(it)
+                while (pageStack.size > PAGE_HISTORY) pageStack.removeFirst()
+                _hasPreviousPage.value = true
+                _pageDepth.value = pageStack.size
+            }
+        }
+        playlistJob?.cancel()
+        stopBlendObservers()
+        _playlist.value = PlaylistState(
+            uri = uri,
+            blendId = blendId,
+            name = name,
+            loading = true,
+            kind = DetailKind.PLAYLIST,
+            mine = false,
+            byline = "Ortak çalma listesi",
+        )
+        observeBlendPage(blendId)
+    }
+
+    private fun observeBlendPage(blendId: String) {
+        stopBlendObservers()
+        blendDocumentListener = blendRepository.observeBlend(
+            blendId = blendId,
+            onChange = { document ->
+                if (_playlist.value.blendId != blendId) return@observeBlend
+                val names = (document?.get("members") as? List<*>).orEmpty()
+                    .mapNotNull { member ->
+                        (member as? Map<*, *>)?.get("displayName")?.toString()
+                            ?.takeIf { it.isNotBlank() }
+                    }.distinct()
+                _playlist.value = _playlist.value.copy(
+                    byline = names.joinToString(" · ").ifBlank { "Ortak çalma listesi" },
+                )
+            },
+            onError = { failure ->
+                if (_playlist.value.blendId == blendId) {
+                    _playlist.value = _playlist.value.copy(
+                        loading = false,
+                        error = failure.message ?: "Blend bilgileri yüklenemedi.",
+                    )
+                }
+            },
+        )
+        blendTracksListener = blendRepository.observeTracks(
+            blendId = blendId,
+            onChange = { sharedTracks ->
+                if (_playlist.value.blendId != blendId) return@observeTracks
+                blendResolveJob?.cancel()
+                blendResolveJob = viewModelScope.launch {
+                    val backend = container.activeBackend
+                    val labels = SearchLabels(
+                        artist = string(R.string.artist),
+                        album = string(R.string.album),
+                        playlist = string(R.string.playlist),
+                    )
+                    val resolved = sharedTracks.mapNotNull { shared ->
+                        val sourceTrack = CatalogTrack(
+                            uri = shared.uri,
+                            name = shared.name,
+                            artist = shared.artist,
+                            artworkUrl = shared.artworkUrl,
+                        )
+                        if (backend.owns(shared.uri)) {
+                            sourceTrack
+                        } else {
+                            val cacheKey = "${backend.id}:${shared.uri}"
+                            resolvedBlendTracks[cacheKey] ?: runCatching {
+                                val query = listOf(shared.name, shared.artist)
+                                    .filter(String::isNotBlank)
+                                    .joinToString(" ")
+                                if (query.isBlank()) null
+                                else {
+                                    val results = backend.search(query, labels)
+                                    dev.lelonio.square.data.BlendTrackMatcher.match(sourceTrack, results.tracks)
+                                }
+                            }.getOrNull()?.also { resolvedBlendTracks[cacheKey] = it }
+                        }
+                    }
+                    if (_playlist.value.blendId == blendId) {
+                        _playlist.value = _playlist.value.copy(
+                            tracks = resolved,
+                            loading = false,
+                            loadingMore = false,
+                            error = if (sharedTracks.isNotEmpty() && resolved.isEmpty()) {
+                                "Bu Blend'deki şarkılar seçili müzik servisinde eşleştirilemedi."
+                            } else null,
+                        )
+                    }
+                }
+            },
+            onError = { failure ->
+                if (_playlist.value.blendId == blendId) {
+                    _playlist.value = _playlist.value.copy(
+                        loading = false,
+                        error = failure.message ?: "Blend şarkıları yüklenemedi.",
+                    )
+                }
+            },
+        )
+    }
+
     fun openPlaylist(playlist: CatalogPlaylist) {
+        if (playlist.uri.startsWith(BlendRepository.URI_PREFIX)) {
+            openBlend(playlist.uri.removePrefix(BlendRepository.URI_PREFIX), playlist.name)
+            return
+        }
+        stopBlendObservers()
         // Read again on every page: a file copied to the phone since the last
         // one should be found the next time its playlist is opened.
         viewModelScope.launch {
