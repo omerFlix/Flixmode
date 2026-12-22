@@ -2701,13 +2701,256 @@ fun SquareApp(
                                         onRemote { id -> RemoteConnect.seek(id, target) }
                                     } else player?.seekTo(target)
                                 },
+                                onToggleShuffle = {
+                                    if (remote != null) {
+                                        val wanted = remote?.shuffle != true
+                                        onRemote { id -> RemoteConnect.setShuffle(id, wanted) }
+                                    } else {
+                                        if (backend == dev.lelonio.square.backend.BackendId.SPOTIFY && player is androidx.media3.session.MediaController) {
+                                            player.sendCustomCommand(androidx.media3.session.SessionCommand(dev.lelonio.square.data.SmartShuffle.COMMAND, android.os.Bundle.EMPTY), android.os.Bundle.EMPTY)
+                                        } else player?.let { it.shuffleModeEnabled = !it.shuffleModeEnabled }
+                                    }
+                                },
+                                onCycleRepeat = {
+                                    if (remote != null) {
+                                        val current = remote
+                                        // Off, all, one, off: the same cycle the
+                                        // local button walks.
+                                        val context = current?.repeatContext != true &&
+                                            current?.repeatTrack != true
+                                        val track = current?.repeatContext == true
+                                        onRemote { id -> RemoteConnect.setRepeat(id, context, track) }
+                                    } else {
+                                        player?.cycleRepeatMode()
+                                    }
+                                },
+                                queue = queue,
+                                lyrics = lyrics,
+                                lyricsQuery = playback.mediaId?.takeIf { playback.title.isNotBlank() }?.let { uri ->
+                                    dev.lelonio.square.backend.lyrics.LyricsQuery(
+                                        uri = uri,
+                                        title = playback.title,
+                                        artist = playback.artist,
+                                        durationMs = playback.durationMs,
+                                    )
+                                },
+                                // Shown at once; LyricsLibrary has already kept
+                                // it as this song's words from now on.
+                                onLyricsChosen = { chosen ->
+                                    lyrics = chosen
+                                    lyricsFor = playback.mediaId
+                                },
+                                // Loading until the answer in hand is this
+                                // track's, which covers the wait before the
+                                // fetch has even begun.
+                                lyricsLoading = playback.mediaId != null &&
+                                    lyricsFor != playback.mediaId,
+                                credits = credits,
+                                creditsLoading = creditsLoading,
+                                onWantCredits = viewModel::loadCredits,
+                                onPlayQueueItem = { player?.seekTo(it, 0L) },
+                                queueActions = queueActions,
+                                reverb = reverb,
+                                // Speed and pitch are set as a pair because
+                                // PlaybackParameters carries both; changing one
+                                // has to carry the other through unchanged.
+                                onSpeed = {
+                                    setPlaybackParameters(
+                                        PlaybackParameters(it, currentParameters().pitch),
+                                    )
+                                },
+                                onPitch = {
+                                    setPlaybackParameters(
+                                        PlaybackParameters(currentParameters().speed, it),
+                                    )
+                                },
+                                onReverb = AudioEffects::setReverb,
+                                presets = presets,
+                                onApplyPreset = { preset ->
+                                    // Over any slider write still waiting, or
+                                    // that lands after it and undoes it.
+                                    effectsJob?.cancel()
+                                    pendingParameters = null
+                                    player?.playbackParameters =
+                                        PlaybackParameters(preset.speed, preset.pitch)
+                                    AudioEffects.setReverb(preset.reverbAmount)
+                                },
+                                onSavePreset = {
+                                    viewModel.saveEffectPreset(
+                                        it,
+                                        playback.speed,
+                                        playback.pitch,
+                                        reverb,
+                                    )
+                                },
+                                onDeletePreset = viewModel::deleteEffectPreset,
+                                backdrop = playerBackdrop,
+                                canvas = canvas,
+                                // The record's own artwork from the other
+                                // catalogue, where it has any: the tall picture
+                                // and the moving cover a song inherits from its
+                                // album. Null leaves the player with the square
+                                // cover it always had.
+                                // The colours filed with this artwork, for the
+                                // light that moves behind it; see CoverAura.
+                                catalogPalette = nowPlayingArt?.inkPalette.orEmpty(),
+                                onClipColumns = { clipColumns = it },
+                                coverHeroUrl = nowPlayingArt?.heroUrl,
+                                // Apple's moving cover only when that is the
+                                // source chosen, and moving covers are on.
+                                coverMotionUrl = nowPlayingArt?.motionUrl.takeIf {
+                                    canvasEnabled &&
+                                        coverSource == dev.lelonio.square.data.PreferencesStore.CoverSource.APPLE_MUSIC
+                                },
+                                coverSquareUrl = nowPlayingArt?.coverUrl,
+                                // Spotify's cover is the fallback, not the
+                                // first draft: while the catalogue is still
+                                // being asked, the player shows colour rather
+                                // than a picture it is about to replace.
+                                coverPending = nowPlayingArtPending,
+                                devices = devices,
+                                onAnotherDevice = remote != null,
+                                // Or playing from one of the listener's own
+                                // playlists, which it is in whether or not
+                                // that list has been read into the cache.
+                                alreadySaved = playback.mediaId != null &&
+                                    (
+                                        playback.mediaId in inPlaylists ||
+                                            (
+                                                (state as? MainViewModel.UiState.Ready)?.playlists
+                                                    ?.any { it.uri == playback.contextUri } == true &&
+                                                    "${playback.contextUri}|${playback.mediaId}" !in takenOut
+                                                )
+                                        ),
+                                inLikedSongs = playback.mediaId != null &&
+                                    playback.mediaId in likedTracks,
+                                // The song's own radio, from the service it
+                                // came from: Spotify's station or YouTube
+                                // Music's, each meaningless to the other.
+                                onRadio = playback.mediaId
+                                    ?.takeIf {
+                                        (it.startsWith("spotify:track:") &&
+                                            backend == dev.lelonio.square.backend.BackendId.SPOTIFY) ||
+                                            (!it.startsWith("spotify:") && viewModel.hasRadio(it))
+                                    }
+                                    ?.let { uri ->
+                                        {
+                                            scope.launch {
+                                                runCatching {
+                                                    val tracks = viewModel.radioFor(uri)
+                                                    if (tracks.isEmpty()) return@launch
+                                                    val station = viewModel.stationFor(uri)
+                                                    val name = radioOf(playback.title)
+                                                    viewModel.showStation(
+                                                        uri = station,
+                                                        name = name,
+                                                        artworkUrl = playback.artworkUrl,
+                                                        tracks = tracks,
+                                                    )
+                                                    expand.animateTo(0f, expandSpec)
+                                                    if (navController.currentDestination?.route != Routes.PLAYLIST) {
+                                                        navController.navigate(Routes.PLAYLIST) { launchSingleTop = true }
+                                                    }
+                                                    onPlay(
+                                                        tracks,
+                                                        0,
+                                                        station,
+                                                        true,
+                                                        name,
+                                                        0L,
+                                                    )
+                                                }.onFailure {
+                                                    android.util.Log.e("SquareApp", "Failed to start radio: ${it.message}")
+                                                }
+                                            }
+                                            Unit
+                                        }
+                                    },
+                                onOpenDevices = viewModel::openDevices,
+                                connectAvailable =
+                                    backend == dev.lelonio.square.backend.BackendId.SPOTIFY &&
+                                        // Offline there is no device to hand
+                                        // playback to, and no list to draw: the
+                                        // engine came up without a Connect
+                                        // device at all.
+                                        !offlineNow,
+                                onCloseDevices = viewModel::closeDevices,
+                                onRefreshDevices = viewModel::refreshDevices,
+                                // The position goes with the request: a
+                                // handover resumes where the listener was, and
+                                // this is the only side that knows to the
+                                // second.
+                                onSelectDevice = {
+                                    viewModel.transferPlayback(it, positionMs.value)
+                                },
+                                onControlDevice = { id, control -> viewModel.controlConnectDevice(id, control) },
+                                onOpenUri = { uri, name ->
+                                    viewModel.openContext(uri, name)
+                                    if (navController.currentDestination?.route != Routes.PLAYLIST) {
+                                        navController.navigate(Routes.PLAYLIST) { launchSingleTop = true }
+                                    }
+                                },
+                                onAddToPlaylist = {
+                                    viewModel.openAddToPlaylist(
+                                        playback.mediaId,
+                                        playback.title,
+                                        asSheet = false,
+                                        contextUri = playback.contextUri,
+                                    )
+                                },
+                                // The heart is Spotify's library. On the other
+                                // source the button is a plus instead and opens
+                                // the lists, liked songs among them.
+                                onToggleLike = playback.mediaId
+                                    ?.takeIf {
+                                        it.startsWith("spotify:") &&
+                                            backend == dev.lelonio.square.backend.BackendId.SPOTIFY
+                                    }
+                                    ?.let { uri ->
+                                    {
+                                        viewModel.toggleLike(
+                                            uri,
+                                            playback.title,
+                                            playback.artist,
+                                            playback.artworkUrl,
+                                        )
+                                    }
+                                },
+                                addToPlaylist = addToPlaylist,
+                                onPickPlaylist = viewModel::addToPlaylist,
+                                playlistEditAvailable =
+                                    backend == dev.lelonio.square.backend.BackendId.SPOTIFY ||
+                                        (viewModel.canEditPlaylists && !offlineNow &&
+                                            playback.mediaId?.startsWith("ytmusic:track:") == true),
+                                onWatchVideo = player
+                                    ?.takeIf {
+                                        // A video is streamed, so there is
+                                        // nothing to offer offline.
+                                        !offlineNow &&
+                                            playback.mediaId?.let { id ->
+                                                id.startsWith("ytmusic:track:") ||
+                                                    id.startsWith(dev.lelonio.square.backend.youtube.YouTubeBackend.VIDEO_PREFIX)
+                                            } == true
+                                    }
+                                    ?.let { { YouTubeVideoMode.toggle(it) } },
+                                videoOn = videoOn || spotifyVideoOn,
+                                videoNotice = playback.mediaId
+                                    ?.takeIf { it.startsWith(dev.lelonio.square.backend.youtube.YouTubeBackend.TRACK_PREFIX) }
+                                    ?.let { videoUnavailable[dev.lelonio.square.backend.youtube.YouTubeBackend.videoIdOfUri(it)] }
+                                    ?.let { reason ->
+                                        stringResource(
+                                            if (reason == YouTubeVideoMode.Unavailable.AGE_RESTRICTED) {
+                                                R.string.video_age_restricted
+                                            } else {
+                                                R.string.video_unavailable
+                                            },
+                                        )
+                                    },
+                                videoPlayer = player,
+                                videoAttachKey = spotifyVideoGeneration,
                             )
                           }
                     } else null
-                    },
-                    )
-                    }
-                }
 
                 // The DJ coming on: its lights, breathing, while the session
                 // is fetched and its first line made. In place of a toast,
