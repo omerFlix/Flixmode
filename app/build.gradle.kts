@@ -33,8 +33,8 @@ android {
         applicationId = "dev.lelonio.square"
         minSdk = 26
         targetSdk = 35
-        versionCode = 102
-        versionName = "2.13.23"
+        versionCode = 103
+        versionName = "2.13.24"
         buildConfigField("boolean", "VERBOSE_LOG", "false")
         buildConfigField("boolean", "GLASS_FLAGS", "false")
         externalNativeBuild { cmake { abiFilters += nativeAbis } }
