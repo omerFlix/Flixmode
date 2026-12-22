@@ -102,6 +102,7 @@ dependencies {
     implementation(libs.timber)
     implementation("com.google.zxing:core:3.5.3")
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
+    implementation(libs.play.services.nearby)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.profileinstaller)
     implementation(libs.androidx.activity.compose)
