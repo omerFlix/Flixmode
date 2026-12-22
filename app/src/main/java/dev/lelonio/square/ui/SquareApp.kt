@@ -2321,7 +2321,7 @@ fun SquareApp(
                                         onPlay(
                                             tracks,
                                             if (tracks.isEmpty()) 0 else tracks.indices.random(),
-                                            page.uri,
+                                            if (page.blendId == null) page.uri else null,
                                             false,
                                             source,
                                             0L,
