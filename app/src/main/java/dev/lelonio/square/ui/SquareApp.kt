@@ -1678,7 +1678,7 @@ fun SquareApp(
                 // something is reading it, and a panel over an unrecorded
                 // backdrop has nothing to refract — it came out flat.
                 var updateOpen by remember { mutableStateOf(false) }
-                val sheetsOpen = trackMenu != null || addToPlaylist.open || playlistMenu != null ||
+                val sheetsOpen = trackMenu != null || blendTrackPending != null || addToPlaylist.open || playlistMenu != null ||
                     sharedTrack != null || friendsOpen || updateOpen || sheetHost.open
                 // Kept on a little past the close, or the layer would stop
                 // being recorded while the sheet is still fading out over it
