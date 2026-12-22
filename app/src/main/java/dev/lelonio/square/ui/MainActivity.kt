@@ -406,7 +406,13 @@ class MainActivity : ComponentActivity() {
         val remote = dev.lelonio.square.data.RemoteConnect.devices.value
             .firstOrNull { it.active && !it.isThisPhone }
         val streamable = playable.all { it.uri.startsWith("spotify:track:") || it.uri.startsWith("spotify:episode:") }
-        if (remote != null && dev.lelonio.square.data.RemoteConnect.elsewhereActive.value && streamable) {
+        val nearbyFollower =
+            dev.lelonio.square.playback.nearby.NearbyPlaybackSync.state.value.let {
+                it.connected.isNotEmpty() && !it.advertising
+            }
+        if (!nearbyFollower && remote != null &&
+            dev.lelonio.square.data.RemoteConnect.elsewhereActive.value && streamable
+        ) {
             val from = (start - REMOTE_BEFORE).coerceAtLeast(0)
             val window = playable.subList(from, minOf(playable.size, start + REMOTE_AFTER)).map { it.uri }
             val source = contextUri?.takeIf { asContext && it.startsWith("spotify:") }
