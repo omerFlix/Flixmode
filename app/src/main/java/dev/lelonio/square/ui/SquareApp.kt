@@ -2294,7 +2294,7 @@ fun SquareApp(
                                         onPlay(
                                             tracks,
                                             index,
-                                            page.uri,
+                                            if (page.blendId == null) page.uri else null,
                                             asContext,
                                             source,
                                             0L,
@@ -2308,7 +2308,7 @@ fun SquareApp(
                                     // and the rest in any order (#71).
                                     onPlayInOrder = { tracks, asContext ->
                                         player?.shuffleModeEnabled = false
-                                        onPlay(tracks, 0, page.uri, asContext, source, 0L)
+                                        onPlay(tracks, 0, if (page.blendId == null) page.uri else null, asContext, source, 0L)
                                     },
                                     onShuffle = { tracks ->
                                         // Order does not matter: the player
