@@ -127,6 +127,7 @@ import dev.lelonio.square.ui.glass.LiquidButton
 import dev.lelonio.square.ui.home.HomeScreen
 import dev.lelonio.square.ui.library.LibraryScreen
 import dev.lelonio.square.ui.library.PlaylistScreen
+import dev.lelonio.square.ui.library.BlendPickerDialog
 import dev.lelonio.square.ui.player.GlassFilm
 import dev.lelonio.square.ui.player.AddToPlaylistSheet
 import androidx.compose.ui.text.AnnotatedString
@@ -845,6 +846,7 @@ fun SquareApp(
     // The open track menu, if any. Held here because the menu is drawn above
     // everything the app puts over its screens.
     var trackMenu by remember { mutableStateOf<TrackMenuRequest?>(null) }
+    var blendTrackPending by remember { mutableStateOf<CatalogTrack?>(null) }
     // The playlist a long press opened the actions for.
     var playlistMenu by remember { mutableStateOf<CatalogPlaylist?>(null) }
     // What the menu may offer for the playlist it is open on. Defaults say yes,
@@ -2111,6 +2113,10 @@ fun SquareApp(
                                 canEdit = viewModel.canEditPlaylists,
                                 onCreatePlaylist = { naming = NamingRequest(null) },
                                 onCreateBlend = viewModel::createBlend,
+                                onOpenBlend = { blendId, name ->
+                                    viewModel.openBlend(blendId, name)
+                                    navController.navigate(Routes.PLAYLIST) { launchSingleTop = true }
+                                },
                                 onPlaylistMenu = {
                                     // Whose it is, from the library's own index;
                                     // unknown is still offered, as before.
@@ -3924,6 +3930,10 @@ fun SquareApp(
                                 viewModel.openAddToPlaylist(menu.track.uri, menu.track.name)
                             }
                         }
+                        if (!offlineNow) TrackSheetAction("Blend’e ekle", PhosphorIcons.Regular.Plus) {
+                            blendTrackPending = menu.track
+                            trackMenu = null
+                        }
                         TrackSheetAction(stringResource(R.string.go_to_artist), PhosphorIcons.Regular.User) {
                             val track = menu.track
                             trackMenu = null
@@ -4059,6 +4069,14 @@ fun SquareApp(
                     }
                 }
 
+
+                blendTrackPending?.let { track ->
+                    BlendPickerDialog(
+                        track = track,
+                        onDismiss = { blendTrackPending = null },
+                        onAdded = { blendTrackPending = null },
+                    )
+                }
 
                 FriendsPanel(
                     visible = friendsOpen,
