@@ -3,7 +3,6 @@ package dev.lelonio.square.playback.nearby
 import android.content.Context
 import com.google.android.gms.nearby.Nearby
 import com.google.android.gms.nearby.connection.*
-import com.google.android.gms.tasks.Task
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -128,7 +127,7 @@ object NearbyPlaybackSync {
         }
     }
 
-    fun stop() {
+    fun setError(message: String) {\n        _state.value = _state.value.copy(error = message)\n    }\n\n    fun stop() {
         val c = client ?: return
         runCatching { c.stopAdvertising() }
         runCatching { c.stopDiscovery() }
