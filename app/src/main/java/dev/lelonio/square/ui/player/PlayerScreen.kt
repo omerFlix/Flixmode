@@ -3202,8 +3202,7 @@ private fun LyricsStage(
                     val sound = spelt?.getOrNull(index)?.takeIf { romanized && it.isNotBlank() }
                     line.copy(
                         translation = listOfNotNull(sound, meaning?.takeIf { it.isNotBlank() })
-                            .joinToString("
-")
+                            .joinToString("\n")
                             .ifEmpty { null },
                     )
                 },
