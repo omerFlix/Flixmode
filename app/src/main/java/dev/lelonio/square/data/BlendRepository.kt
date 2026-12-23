@@ -131,8 +131,9 @@ class BlendRepository(
 
     suspend fun addTrack(blendId: String, track: CatalogTrack): String {
         val uid = ensureIdentity()
-        val id = MessageDigest.getInstance("SHA-256").digest(track.uri.toByteArray(Charsets.UTF_8))
-            .joinToString("") { "%02x".format(it) }
+        val id = trackDocumentId(track.uri)
+        // A deterministic document ID makes adding the same song from either
+        // member idempotent: one URI can exist only once in the shared list.
         db.collection("blends").document(blendId).collection("tracks").document(id).set(mapOf(
             "uri" to track.uri, "name" to track.name, "artist" to track.artist,
             "artworkUrl" to track.artworkUrl, "addedBy" to uid,
@@ -140,6 +141,17 @@ class BlendRepository(
         ), SetOptions.merge()).awaitResult()
         return id
     }
+
+    suspend fun removeTrack(blendId: String, trackUri: String) {
+        ensureIdentity()
+        val id = trackDocumentId(trackUri)
+        db.collection("blends").document(blendId).collection("tracks")
+            .document(id).delete().awaitResult()
+    }
+
+    private fun trackDocumentId(uri: String): String =
+        MessageDigest.getInstance("SHA-256").digest(uri.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
 
 
     suspend fun observeMyBlends(
