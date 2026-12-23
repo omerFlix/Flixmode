@@ -255,12 +255,55 @@ fun LibraryScreen(
                 }
             }
 
+            // Firestore Blend lists belong to the same playlist collection in
+            // the library UI; they are not a separate shelf or special row.
+            val blendRepository = remember { dev.lelonio.square.data.BlendRepository() }
+            var blendEntries by remember { mutableStateOf(emptyList<Pair<String, String>>()) }
+            var blendMembers by remember { mutableStateOf(emptyMap<String, List<String>>()) }
+            LaunchedEffect(blendRepository) {
+                val registration = blendRepository.observeMyBlends(
+                    onChange = { blendEntries = it },
+                    onError = { android.util.Log.w("LibraryScreen", "Could not load Blend lists", it) },
+                )
+                try { awaitCancellation() } finally { registration.remove() }
+            }
+            val blendIds = remember(blendEntries) { blendEntries.map { it.first } }
+            DisposableEffect(blendIds) {
+                val registrations = blendIds.map { blendId ->
+                    blendRepository.observeBlend(
+                        blendId = blendId,
+                        onChange = { document ->
+                            val names = (document?.get("members") as? List<*>).orEmpty()
+                                .mapNotNull { member ->
+                                    (member as? Map<*, *>)?.get("displayName")?.toString()
+                                        ?.takeIf { it.isNotBlank() }
+                                }.distinct()
+                            blendMembers = if (names.isEmpty()) blendMembers - blendId
+                                else blendMembers + (blendId to names)
+                        },
+                        onError = { android.util.Log.w("LibraryScreen", "Could not load Blend members", it) },
+                    )
+                }
+                onDispose { registrations.forEach { it.remove() } }
+            }
+            val blendPlaylists = remember(blendEntries, blendMembers) {
+                blendEntries.map { (blendId, fallbackName) ->
+                    val names = blendMembers[blendId].orEmpty()
+                    CatalogPlaylist(
+                        uri = dev.lelonio.square.data.BlendRepository.playlistUri(blendId),
+                        name = if (names.size >= 2) names.joinToString(" ve ") + " Blend" else fallbackName,
+                        artworkUrl = null,
+                        subtitle = names.joinToString(" · ").ifBlank { "Ortak çalma listesi" },
+                    )
+                }
+            }
+
             // What the chips are asking for, before any sorting.
-            val shown = remember(state.playlists, albums, artistItems, podcasts, filter) {
+            val shown = remember(state.playlists, blendPlaylists, albums, artistItems, podcasts, filter) {
                 when (filter) {
-                    Filter.ALL -> (state.playlists + albums + podcasts).distinctBy { it.uri }
+                    Filter.ALL -> (state.playlists + blendPlaylists + albums + podcasts).distinctBy { it.uri }
                     Filter.PODCASTS -> podcasts.distinctBy { it.uri }
-                    Filter.PLAYLISTS -> state.playlists.distinctBy { it.uri }
+                    Filter.PLAYLISTS -> (state.playlists + blendPlaylists).distinctBy { it.uri }
                     Filter.ALBUMS -> albums.distinctBy { it.uri }
                     Filter.ARTISTS -> artistItems.distinctBy { it.uri }
                 }
@@ -425,7 +468,7 @@ fun LibraryScreen(
                         }
 
                         if (filter == Filter.ALL || filter == Filter.PLAYLISTS) {
-                            item(span = { GridItemSpan(maxLineSpan) }, key = "blend") { BlendEntry(onCreateBlend, onOpenPlaylist, onOpenBlend, state.displayName, state.avatarUrl) }
+                            item(span = { GridItemSpan(maxLineSpan) }, key = "blend") { BlendEntry(onCreateBlend, onOpenPlaylist, onOpenBlend, state.displayName, state.avatarUrl, showPlaylists = false) }
                         }
                         if (artists.isNotEmpty() && filter == Filter.ALL) {
                             item(span = { GridItemSpan(maxLineSpan) }, key = "artists") {
