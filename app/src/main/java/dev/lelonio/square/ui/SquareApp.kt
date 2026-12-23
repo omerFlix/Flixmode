@@ -535,14 +535,15 @@ fun SquareApp(
         remote?.deviceId?.let { id -> remoteScope.launch(Dispatchers.IO) { action(id) } }
     }
 
-    // A follower can choose a different song too. Its local media transition
-    // is sent to the leader; a transition caused by an incoming leader snapshot
-    // is suppressed once so it cannot echo back and create a command loop.
+    // A track change is an event, not something to wait for the next polling
+    // snapshot. Leaders publish it immediately; follower-originated changes are
+    // forwarded as controls. Incoming transitions are suppressed by the exact
+    // resolved media id so they cannot echo back to the leader.
     val nearbyAppliedUri = remember { mutableStateOf<String?>(null) }
     val nearbyLoadingUri = remember { mutableStateOf<String?>(null) }
     val nearbyAwaitingUri = remember { mutableStateOf<String?>(null) }
-    androidx.compose.runtime.DisposableEffect(player, nearbyFollower, nearbyState.connected) {
-        if (player == null || !nearbyFollower || nearbyState.connected.isEmpty()) {
+    androidx.compose.runtime.DisposableEffect(player, nearbyFollower, nearbyState.isLeader, nearbyState.connected) {
+        if (player == null || nearbyState.connected.isEmpty()) {
             onDispose { }
         } else {
             val listener = object : Player.Listener {
@@ -551,18 +552,29 @@ fun SquareApp(
                     reason: Int,
                 ) {
                     val uri = mediaItem?.mediaId?.takeIf { it.isNotBlank() } ?: return
-                    if (nearbyAppliedUri.value == uri) {
-                        nearbyAppliedUri.value = null
-                        return
+                    if (nearbyFollower) {
+                        if (nearbyAppliedUri.value == uri) {
+                            nearbyAppliedUri.value = null
+                            return
+                        }
+                        dev.lelonio.square.playback.nearby.NearbyPlaybackSync.send(
+                            org.json.JSONObject()
+                                .put("type", "control")
+                                .put("action", "select")
+                                .put("uri", uri)
+                                .put("positionMs", player.currentPosition.coerceAtLeast(0L))
+                                .put("playing", player.isPlaying),
+                        )
+                    } else if (nearbyState.isLeader) {
+                        dev.lelonio.square.playback.nearby.NearbyPlaybackSync.send(
+                            org.json.JSONObject()
+                                .put("type", "snapshot")
+                                .put("uri", uri)
+                                .put("positionMs", player.currentPosition.coerceAtLeast(0L))
+                                .put("playing", player.isPlaying)
+                                .put("sentAt", System.currentTimeMillis()),
+                        )
                     }
-                    dev.lelonio.square.playback.nearby.NearbyPlaybackSync.send(
-                        org.json.JSONObject()
-                            .put("type", "control")
-                            .put("action", "select")
-                            .put("uri", uri)
-                            .put("positionMs", player.currentPosition.coerceAtLeast(0L))
-                            .put("playing", player.isPlaying),
-                    )
                 }
             }
             player.addListener(listener)
@@ -590,7 +602,7 @@ fun SquareApp(
                         )
                     }
                 }
-                kotlinx.coroutines.delay(300)
+                kotlinx.coroutines.delay(120)
             }
         } else {
             dev.lelonio.square.playback.nearby.NearbyPlaybackSync.messages.collect { message ->
@@ -621,7 +633,7 @@ fun SquareApp(
                     val current = player?.currentPosition ?: 0L
                     // Correct drift frequently enough to keep the two local
                     // decoders close, without seeking for ordinary network jitter.
-                    if (kotlin.math.abs(target - current) > 350L) player?.seekTo(target)
+                    if (kotlin.math.abs(target - current) > 120L) player?.seekTo(target)
                     if (playing && player?.playWhenReady != true) player?.play()
                     if (!playing && player?.playWhenReady == true) player?.pause()
                 }
