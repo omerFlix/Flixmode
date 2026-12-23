@@ -1043,43 +1043,29 @@ private fun BlendEntry(
             }
         }
         blends.forEach { (blendId, name) ->
+            val memberNames = membersById[blendId].orEmpty()
+            val blendTitle = if (memberNames.size >= 2) {
+                memberNames.joinToString(" ve ") + " Blend"
+            } else {
+                name
+            }
+            val playlist = CatalogPlaylist(
+                uri = dev.lelonio.square.data.BlendRepository.playlistUri(blendId),
+                name = blendTitle,
+                artworkUrl = null,
+                subtitle = memberNames.takeIf { it.isNotEmpty() }?.joinToString(" · ")
+                    ?: "Ortak çalma listesi",
+            )
             Row(
-                Modifier.fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .clickable {
-                        val memberNames = membersById[blendId].orEmpty()
-                        val title = if (memberNames.size >= 2) {
-                            memberNames.joinToString(" ve ") + " Blend"
-                        } else {
-                            name
-                        }
-                        onOpenBlend(blendId, title)
-                    }
-                    .padding(start = 68.dp, bottom = 8.dp, end = 8.dp, top = 4.dp),
+                Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    painter = androidx.compose.ui.res.painterResource(R.drawable.ic_blend),
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-                Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f)) {
-                    val memberNames = membersById[blendId].orEmpty()
-                    val blendTitle = if (memberNames.size >= 2) {
-                        memberNames.joinToString(" ve ") + " Blend"
-                    } else {
-                        name
-                    }
-                    Text(blendTitle, style = MaterialTheme.typography.bodyMedium)
-                    Text(
-                        memberNames.takeIf { it.isNotEmpty() }?.joinToString(" · ")
-                            ?: "Ortak çalma listesi",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = InkDim,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                Box(Modifier.weight(1f)) {
+                    ListRow(
+                        playlist = playlist,
+                        pinned = false,
+                        onClick = { onOpenPlaylist(playlist) },
+                        onLongClick = null,
                     )
                 }
                 if (repository.isCurrentUserOwner(ownersById[blendId])) {
