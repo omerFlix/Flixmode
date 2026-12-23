@@ -1047,9 +1047,13 @@ private fun BlendEntry(
                 Modifier.fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
                     .clickable {
-                        selectedBlend = blendId to name
-                        sharedTracks = emptyList()
-                        error = null
+                        val memberNames = membersById[blendId].orEmpty()
+                        val title = if (memberNames.size >= 2) {
+                            memberNames.joinToString(" ve ") + " Blend"
+                        } else {
+                            name
+                        }
+                        onOpenBlend(blendId, title)
                     }
                     .padding(start = 68.dp, bottom = 8.dp, end = 8.dp, top = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
