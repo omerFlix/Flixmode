@@ -3,6 +3,8 @@ package dev.lelonio.square.playback.nearby
 import android.content.Context
 import com.google.android.gms.nearby.Nearby
 import com.google.android.gms.nearby.connection.*
+import android.os.Handler
+import android.os.Looper
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -35,6 +37,11 @@ object NearbyPlaybackSync {
     @Volatile private var client: ConnectionsClient? = null
     @Volatile private var localName: String = "Flixmode"
     private val peers = ConcurrentHashMap<String, Peer>()
+    private val pendingEndpoints = ConcurrentHashMap.newKeySet<String>()
+    private val mainHandler = Handler(Looper.getMainLooper())
+    @Volatile private var activeMode: String? = null
+    @Volatile private var activeContext: Context? = null
+    @Volatile private var reconnectGeneration: Int = 0
     private val _state = MutableStateFlow(State())
     val state = _state.asStateFlow()
 
@@ -49,22 +56,31 @@ object NearbyPlaybackSync {
             peers[endpointId] = Peer(endpointId, info.endpointName.ifBlank { "Flixmode cihazı" })
             publish()
             val c = client ?: return
+            if (!pendingEndpoints.add(endpointId)) return
             c.acceptConnection(endpointId, payloadCallback)
                 .addOnFailureListener { fail(it) }
         }
 
         override fun onConnectionResult(endpointId: String, result: ConnectionResolution) {
+            pendingEndpoints.remove(endpointId)
             if (result.status.isSuccess) {
+                // Stop discovery/advertising after a stable connection. The
+                // established endpoint remains alive and can exchange payloads.
+                client?.stopDiscovery()
+                client?.stopAdvertising()
                 publish()
             } else {
                 peers.remove(endpointId)
                 publish(result.status.statusMessage)
+                scheduleReconnect()
             }
         }
 
         override fun onDisconnected(endpointId: String) {
             peers.remove(endpointId)
+            pendingEndpoints.remove(endpointId)
             publish()
+            scheduleReconnect()
         }
     }
 
@@ -94,6 +110,9 @@ object NearbyPlaybackSync {
     }
 
     fun startAdvertising(context: Context, name: String = "Flixmode") {
+        activeMode = "advertise"
+        activeContext = context.applicationContext
+        reconnectGeneration++
         val c = getClient(context)
         localName = name.take(32).ifBlank { "Flixmode" }
         c.startAdvertising(
@@ -107,6 +126,9 @@ object NearbyPlaybackSync {
     }
 
     fun startDiscovery(context: Context, name: String = "Flixmode") {
+        activeMode = "discover"
+        activeContext = context.applicationContext
+        reconnectGeneration++
         val c = getClient(context)
         localName = name.take(32).ifBlank { "Flixmode" }
         c.startDiscovery(
@@ -137,7 +159,27 @@ object NearbyPlaybackSync {
         runCatching { c.stopDiscovery() }
         runCatching { c.stopAllEndpoints() }
         peers.clear()
+        pendingEndpoints.clear()
+        activeMode = null
+        activeContext = null
+        reconnectGeneration++
         _state.value = State()
+    }
+
+    private fun scheduleReconnect() {
+        if (activeMode == null || activeContext == null) return
+        val generation = reconnectGeneration
+        mainHandler.postDelayed({
+            if (generation != reconnectGeneration || peers.isNotEmpty()) return@postDelayed
+            val context = activeContext ?: return@postDelayed
+            val mode = activeMode
+            // A disconnected nearby endpoint is not a reason to leave the
+            // user in a permanently idle state. Re-enter the original role.
+            when (mode) {
+                "advertise" -> startAdvertising(context, localName)
+                "discover" -> startDiscovery(context, localName)
+            }
+        }, 1_500L)
     }
 
     private fun getClient(context: Context): ConnectionsClient =
@@ -147,7 +189,10 @@ object NearbyPlaybackSync {
 
     private fun publish(error: String? = null) {
         _state.value = _state.value.copy(
+            advertising = peers.isEmpty() && activeMode == "advertise",
+            discovering = peers.isEmpty() && activeMode == "discover",
             connected = peers.values.sortedBy { it.name },
+            status = if (peers.isEmpty()) "Yakındaki cihaz bağlantısı bekleniyor" else "Cihaza bağlandı",
             error = error,
         )
     }
