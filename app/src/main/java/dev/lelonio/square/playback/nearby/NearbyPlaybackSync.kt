@@ -28,6 +28,8 @@ object NearbyPlaybackSync {
     data class State(
         val advertising: Boolean = false,
         val discovering: Boolean = false,
+        // The role must survive the discovery/advertising task stopping after a peer connects.
+        val isLeader: Boolean = false,
         val connected: List<Peer> = emptyList(),
         val status: String? = null,
         val error: String? = null,
@@ -113,6 +115,7 @@ object NearbyPlaybackSync {
         activeMode = "advertise"
         activeContext = context.applicationContext
         reconnectGeneration++
+        _state.value = _state.value.copy(isLeader = true, discovering = false, error = null)
         val c = getClient(context)
         localName = name.take(32).ifBlank { "Flixmode" }
         c.startAdvertising(
@@ -129,6 +132,7 @@ object NearbyPlaybackSync {
         activeMode = "discover"
         activeContext = context.applicationContext
         reconnectGeneration++
+        _state.value = _state.value.copy(isLeader = false, advertising = false, error = null)
         val c = getClient(context)
         localName = name.take(32).ifBlank { "Flixmode" }
         c.startDiscovery(
@@ -143,10 +147,10 @@ object NearbyPlaybackSync {
     fun send(message: JSONObject) {
         val c = client ?: return
         val bytes = message.toString().toByteArray(StandardCharsets.UTF_8)
+        val endpointIds = peers.keys.toList()
+        if (endpointIds.isEmpty()) return
         val payload = Payload.fromBytes(bytes)
-        peers.keys.forEach { endpointId ->
-            c.sendPayload(endpointId, payload).addOnFailureListener(::fail)
-        }
+        c.sendPayload(endpointIds, payload).addOnFailureListener(::fail)
     }
 
     fun setError(message: String) {
@@ -154,10 +158,12 @@ object NearbyPlaybackSync {
     }
 
     fun stop() {
-        val c = client ?: return
-        runCatching { c.stopAdvertising() }
-        runCatching { c.stopDiscovery() }
-        runCatching { c.stopAllEndpoints() }
+        val c = client
+        if (c != null) {
+            runCatching { c.stopAdvertising() }
+            runCatching { c.stopDiscovery() }
+            runCatching { c.stopAllEndpoints() }
+        }
         peers.clear()
         pendingEndpoints.clear()
         activeMode = null
@@ -191,6 +197,9 @@ object NearbyPlaybackSync {
         _state.value = _state.value.copy(
             advertising = peers.isEmpty() && activeMode == "advertise",
             discovering = peers.isEmpty() && activeMode == "discover",
+            // Advertising itself stops after pairing, but the leader/follower
+            // role remains stable for the whole connected session.
+            isLeader = activeMode == "advertise",
             connected = peers.values.sortedBy { it.name },
             status = if (peers.isEmpty()) "Yakındaki cihaz bağlantısı bekleniyor" else "Cihaza bağlandı",
             error = error,
