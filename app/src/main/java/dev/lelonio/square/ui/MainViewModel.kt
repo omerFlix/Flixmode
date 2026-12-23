@@ -5498,7 +5498,25 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * track twice; see SpotifyApi.removeFromPlaylist.
      */
     fun removeFromPlaylist(track: CatalogTrack) {
-        val uri = _playlist.value.uri ?: return
+        val current = _playlist.value
+        val uri = current.uri ?: return
+        current.blendId?.let { blendId ->
+            val before = current.tracks
+            _playlist.value = current.copy(tracks = before.filterNot { it.uri == track.uri })
+            viewModelScope.launch {
+                runCatching { blendRepository.removeTrack(blendId, track.uri) }
+                    .onFailure { failure ->
+                        android.util.Log.e(TAG, "remove track from Blend failed: ${chain(failure)}", failure)
+                        if (_playlist.value.blendId == blendId) {
+                            _playlist.value = _playlist.value.copy(tracks = before)
+                            _playlist.value = _playlist.value.copy(
+                                error = failure.message ?: "Şarkı Blend listesinden silinemedi.",
+                            )
+                        }
+                    }
+            }
+            return
+        }
         // The other source removes through its own account; the same
         // optimistic row going and coming back if it refuses.
         if (!uri.startsWith("spotify:") && container.activeBackend.owns(uri)) {
@@ -5555,6 +5573,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** Whether a track can be taken out of this particular list. */
     fun canRemoveFrom(playlistUri: String?): Boolean {
         val uri = playlistUri ?: return false
+        if (uri.startsWith(BlendRepository.URI_PREFIX)) return true
         return if (uri.startsWith("spotify:")) {
             container.activeBackend.id == BackendId.SPOTIFY
         } else {
