@@ -489,7 +489,7 @@ fun SquareApp(
     val takenOut by viewModel.takenOut.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val nearbyState by dev.lelonio.square.playback.nearby.NearbyPlaybackSync.state.collectAsStateWithLifecycle()
-    val nearbyFollower = nearbyState.connected.isNotEmpty() && !nearbyState.advertising
+    val nearbyFollower = nearbyState.connected.isNotEmpty() && !nearbyState.isLeader
 
     // The session as it was left, so the player has something to draw before
     // the media controller connects. Read once, off the saved queue.
@@ -570,9 +570,9 @@ fun SquareApp(
 
     // Nearby playback: the advertising phone leads; the discovering device
     // renders the same catalogue track locally and follows its transport.
-    androidx.compose.runtime.LaunchedEffect(nearbyState.connected, nearbyState.advertising, player, remote != null) {
+    androidx.compose.runtime.LaunchedEffect(nearbyState.connected, nearbyState.isLeader, player, remote != null) {
         if (nearbyState.connected.isEmpty()) return@LaunchedEffect
-        if (nearbyState.advertising) {
+        if (nearbyState.isLeader) {
             while (true) {
                 if (remote == null) {
                     val uri = player?.currentMediaItem?.mediaId.orEmpty()
@@ -621,8 +621,8 @@ fun SquareApp(
     }
 
     // Transport commands from the tablet are executed by the advertising phone.
-    androidx.compose.runtime.LaunchedEffect(nearbyState.connected, nearbyState.advertising, player) {
-        if (nearbyState.connected.isEmpty() || !nearbyState.advertising) return@LaunchedEffect
+    androidx.compose.runtime.LaunchedEffect(nearbyState.connected, nearbyState.isLeader, player) {
+        if (nearbyState.connected.isEmpty() || !nearbyState.isLeader) return@LaunchedEffect
         dev.lelonio.square.playback.nearby.NearbyPlaybackSync.messages.collect { message ->
             if (message.optString("type") != "control") return@collect
             when (message.optString("action")) {
