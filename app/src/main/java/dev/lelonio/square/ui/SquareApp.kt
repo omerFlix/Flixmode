@@ -535,6 +535,39 @@ fun SquareApp(
         remote?.deviceId?.let { id -> remoteScope.launch(Dispatchers.IO) { action(id) } }
     }
 
+    // A follower can choose a different song too. Its local media transition
+    // is sent to the leader; a transition caused by an incoming leader snapshot
+    // is suppressed once so it cannot echo back and create a command loop.
+    val nearbyAppliedUri = remember { mutableStateOf<String?>(null) }
+    androidx.compose.runtime.DisposableEffect(player, nearbyFollower, nearbyState.connected) {
+        if (player == null || !nearbyFollower || nearbyState.connected.isEmpty()) {
+            onDispose { }
+        } else {
+            val listener = object : Player.Listener {
+                override fun onMediaItemTransition(
+                    mediaItem: androidx.media3.common.MediaItem?,
+                    reason: Int,
+                ) {
+                    val uri = mediaItem?.mediaId?.takeIf { it.isNotBlank() } ?: return
+                    if (nearbyAppliedUri.value == uri) {
+                        nearbyAppliedUri.value = null
+                        return
+                    }
+                    dev.lelonio.square.playback.nearby.NearbyPlaybackSync.send(
+                        org.json.JSONObject()
+                            .put("type", "control")
+                            .put("action", "select")
+                            .put("uri", uri)
+                            .put("positionMs", player.currentPosition.coerceAtLeast(0L))
+                            .put("playing", player.isPlaying),
+                    )
+                }
+            }
+            player.addListener(listener)
+            onDispose { player.removeListener(listener) }
+        }
+    }
+
     // Nearby playback: the advertising phone leads; the discovering device
     // renders the same catalogue track locally and follows its transport.
     androidx.compose.runtime.LaunchedEffect(nearbyState.connected, nearbyState.advertising, player, remote != null) {
@@ -566,19 +599,22 @@ fun SquareApp(
                 if (local.mediaId != uri) {
                     val track = viewModel.resolveNearbyTrack(uri)
                     if (track == null) {
-                        dev.lelonio.square.playback.nearby.NearbyPlaybackSync.setError("Bu şarkı bu cihazın seçili müzik kaynağında bulunamadı")
+                        dev.lelonio.square.playback.nearby.NearbyPlaybackSync.setError("Bu şarkı bu cihazın seçili müzik kaynağında bulunamadı: $uri")
                     } else {
+                        nearbyAppliedUri.value = uri
                         onPlay(listOf(track), 0, null, false, "Yakındaki cihaz", target)
                         if (!playing) {
-                            kotlinx.coroutines.delay(250)
+                            kotlinx.coroutines.delay(300)
                             player?.pause()
                         }
                     }
                 } else {
                     val current = player?.currentPosition ?: 0L
-                    if (kotlin.math.abs(target - current) > 450L) player?.seekTo(target)
-                    if (playing && player?.isPlaying != true) player?.play()
-                    if (!playing && player?.isPlaying == true) player?.pause()
+                    // Correct drift frequently enough to keep the two local
+                    // decoders close, without seeking for ordinary network jitter.
+                    if (kotlin.math.abs(target - current) > 350L) player?.seekTo(target)
+                    if (playing && player?.playWhenReady != true) player?.play()
+                    if (!playing && player?.playWhenReady == true) player?.pause()
                 }
             }
         }
@@ -595,6 +631,24 @@ fun SquareApp(
                 "seek" -> player?.seekTo(message.optLong("positionMs").coerceAtLeast(0L))
                 "next" -> player?.seekToNextMediaItem()
                 "previous" -> player?.seekToPreviousMediaItem()
+                "select" -> {
+                    val uri = message.optString("uri").takeIf { it.isNotBlank() }
+                    if (uri == null) {
+                        dev.lelonio.square.playback.nearby.NearbyPlaybackSync.setError("Tabletten gelen şarkı adresi boş")
+                    } else {
+                        val track = viewModel.resolveNearbyTrack(uri)
+                        if (track == null) {
+                            dev.lelonio.square.playback.nearby.NearbyPlaybackSync.setError("Tablette seçilen şarkı telefonda bulunamadı: $uri")
+                        } else {
+                            val position = message.optLong("positionMs").coerceAtLeast(0L)
+                            onPlay(listOf(track), 0, null, false, "Yakındaki cihaz", position)
+                            if (!message.optBoolean("playing", true)) {
+                                kotlinx.coroutines.delay(300)
+                                player?.pause()
+                            }
+                        }
+                    }
+                }
             }
         }
     }
