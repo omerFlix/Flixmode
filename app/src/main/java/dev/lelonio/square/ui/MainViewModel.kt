@@ -1021,8 +1021,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun resolveNearbyTrack(uri: String): CatalogTrack? =
         withContext(Dispatchers.IO) {
             runCatching {
+                // Never substitute the first search result for a requested URI:
+                // that can silently keep playing the previous/another track on
+                // the follower when a backend cannot resolve this exact item.
                 container.activeBackend.tracksOf(uri).firstOrNull { it.uri == uri }
-                    ?: container.activeBackend.tracksOf(uri).firstOrNull()
             }.onFailure {
                 android.util.Log.w(TAG, "nearby track could not be resolved: ${describe(it)}")
             }.getOrNull()
