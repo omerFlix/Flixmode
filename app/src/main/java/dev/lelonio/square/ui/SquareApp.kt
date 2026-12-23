@@ -978,6 +978,8 @@ fun SquareApp(
     var playlistMenuMine by remember { mutableStateOf(true) }
     var playlistMenuSaved by remember { mutableStateOf(true) }
     var deleting by remember { mutableStateOf<CatalogPlaylist?>(null) }
+    var blendDeletePending by remember { mutableStateOf<String?>(null) }
+    var blendCoverPending by remember { mutableStateOf<String?>(null) }
     // A song somebody sent, waiting to be looked at; see SharedTrackCard.
     var sharedTrack by remember { mutableStateOf<CatalogTrack?>(null) }
     // Whether the friend list is open; the faces in the header open it.
@@ -3833,7 +3835,31 @@ fun SquareApp(
                         // "delete the list an editor made", and the app offering
                         // one meant offering a button whose only outcome was an
                         // error.
-                        val editable = !shownPlaylist.uri.endsWith(":collection") &&
+                        val isBlendPlaylist = shownPlaylist.uri.startsWith(
+                            dev.lelonio.square.data.BlendRepository.URI_PREFIX,
+                        )
+                        if (isBlendPlaylist) {
+                            val blendId = shownPlaylist.uri.removePrefix(
+                                dev.lelonio.square.data.BlendRepository.URI_PREFIX,
+                            )
+                            TrackSheetAction(
+                                "Kapak fotoğrafını değiştir",
+                                PhosphorIcons.Regular.Image,
+                            ) {
+                                blendCoverPending = blendId
+                                playlistMenu = null
+                            }
+                            TrackSheetAction(
+                                "Blend'i herkesten sil",
+                                PhosphorIcons.Regular.Trash,
+                                destructive = true,
+                            ) {
+                                blendDeletePending = blendId
+                                playlistMenu = null
+                            }
+                        }
+                        val editable = !isBlendPlaylist &&
+                            !shownPlaylist.uri.endsWith(":collection") &&
                             playlistMenuMine
                         if (editable) TrackSheetAction(
                             stringResource(R.string.edit_playlist),
@@ -3959,6 +3985,105 @@ fun SquareApp(
                     },
                     onDismiss = { deleting = null },
                 )
+
+                blendDeletePending?.let { blendId ->
+                    androidx.compose.material3.AlertDialog(
+                        onDismissRequest = { blendDeletePending = null },
+                        title = { Text("Blend herkesten silinsin mi?") },
+                        text = { Text("Ortak çalma listesi ve içindeki şarkılar iki üyenin kitaplığından kaldırılacak. Bu işlem geri alınamaz.") },
+                        confirmButton = {
+                            androidx.compose.material3.TextButton(
+                                onClick = {
+                                    val id = blendDeletePending ?: return@TextButton
+                                    blendDeletePending = null
+                                    scope.launch {
+                                        runCatching {
+                                            dev.lelonio.square.data.BlendRepository().deleteBlendForEveryone(id)
+                                        }.onFailure { failure ->
+                                            android.widget.Toast.makeText(
+                                                context,
+                                                failure.message ?: "Blend silinemedi.",
+                                                android.widget.Toast.LENGTH_LONG,
+                                            ).show()
+                                        }.onSuccess {
+                                            if (playlist.blendId == id) navController.popBackStack()
+                                        }
+                                    }
+                                },
+                            ) { Text("Herkesten sil") }
+                        },
+                        dismissButton = {
+                            androidx.compose.material3.TextButton(onClick = { blendDeletePending = null }) {
+                                Text(stringResource(R.string.cancel))
+                            }
+                        },
+                    )
+                }
+
+                blendCoverPending?.let { blendId ->
+                    val tracksForCover = playlist.tracks.filter { !it.artworkUrl.isNullOrBlank() }
+                    androidx.compose.material3.AlertDialog(
+                        onDismissRequest = { blendCoverPending = null },
+                        title = { Text("Blend kapağını seç") },
+                        text = {
+                            Column {
+                                Text(
+                                    "Ortak listedeki bir şarkının kapak görselini Blend kapağı yap.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                                if (playlist.blendId != blendId || tracksForCover.isEmpty()) {
+                                    Text("Kapak seçmek için Blend'i aç ve kapak görseli olan şarkıların yüklenmesini bekle.")
+                                } else {
+                                    tracksForCover.take(30).forEach { track ->
+                                        androidx.compose.material3.TextButton(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            onClick = {
+                                                blendCoverPending = null
+                                                scope.launch {
+                                                    runCatching {
+                                                        dev.lelonio.square.data.BlendRepository()
+                                                            .updateCover(blendId, track.artworkUrl)
+                                                    }.onFailure { failure ->
+                                                        android.widget.Toast.makeText(
+                                                            context,
+                                                            failure.message ?: "Kapak değiştirilemedi.",
+                                                            android.widget.Toast.LENGTH_LONG,
+                                                        ).show()
+                                                    }
+                                                }
+                                            },
+                                        ) {
+                                            Text("${track.name} · ${track.artist}")
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        confirmButton = {
+                            androidx.compose.material3.TextButton(
+                                onClick = {
+                                    blendCoverPending = null
+                                    scope.launch {
+                                        runCatching {
+                                            dev.lelonio.square.data.BlendRepository().updateCover(blendId, null)
+                                        }.onFailure { failure ->
+                                            android.widget.Toast.makeText(
+                                                context,
+                                                failure.message ?: "Kapak sıfırlanamadı.",
+                                                android.widget.Toast.LENGTH_LONG,
+                                            ).show()
+                                        }
+                                    }
+                                },
+                            ) { Text("Varsayılan kapağa dön") }
+                        },
+                        dismissButton = {
+                            androidx.compose.material3.TextButton(onClick = { blendCoverPending = null }) {
+                                Text(stringResource(R.string.cancel))
+                            }
+                        },
+                    )
+                }
 
                 val editing by viewModel.editingPlaylist.collectAsStateWithLifecycle()
                 editing?.let { edit ->
