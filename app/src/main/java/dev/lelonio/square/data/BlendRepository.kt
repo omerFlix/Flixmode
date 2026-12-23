@@ -74,6 +74,23 @@ class BlendRepository(
         require(invite.exists()) { "Blend daveti bulunamadı veya daha önce kullanıldı." }
         val blendId = invite.getString("blendId") ?: error("Davet kaydı bozuk.")
         val blendRef = db.collection("blends").document(blendId)
+        val existingBlend = blendRef.get().awaitResult()
+        check(existingBlend.exists()) {
+            "Bu davetin bağlı olduğu Blend artık mevcut değil. Blend sahibi yeni bir davet bağlantısı oluşturmalı."
+        }
+        val acceptedBy = invite.getString("acceptedBy")
+        if (acceptedBy == uid) {
+            // A previous acceptance may have succeeded even if the client lost
+            // its response. Treat retrying the same invite as a successful no-op.
+            db.collection("users").document(uid).collection("blends").document(blendId)
+                .set(mapOf(
+                    "blendId" to blendId,
+                    "name" to (existingBlend.getString("name") ?: "Flixmode Blend"),
+                    "createdAt" to FieldValue.serverTimestamp(),
+                ), SetOptions.merge()).awaitResult()
+            return blendId
+        }
+        check(acceptedBy == null) { "Bu Blend daveti daha önce başka biri tarafından kullanılmış." }
         val joinRef = blendRef.collection("joinRequests").document(uid)
         val joinSnapshot = joinRef.get().awaitResult()
         if (!joinSnapshot.exists()) {
@@ -84,6 +101,9 @@ class BlendRepository(
             val currentBlend = tx.get(blendRef)
             check(currentInvite.exists() && currentInvite.get("acceptedBy") == null) {
                 "Bu Blend daveti daha önce kullanılmış."
+            }
+            check(currentBlend.exists()) {
+                "Bu davetin bağlı olduğu Blend artık mevcut değil. Blend sahibi yeni bir davet bağlantısı oluşturmalı."
             }
             val members = (currentBlend.get("members") as? List<*>)
                 ?.filterIsInstance<Map<String, Any?>>()?.toMutableList() ?: mutableListOf()
