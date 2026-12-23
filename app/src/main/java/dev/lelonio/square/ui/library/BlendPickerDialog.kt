@@ -10,6 +10,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +37,7 @@ fun BlendPickerDialog(
     var loading by remember { mutableStateOf(true) }
     var busyId by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+    var labels by remember { mutableStateOf(emptyMap<String, Pair<String, String>>()) }
 
     LaunchedEffect(repository) {
         var registration: com.google.firebase.firestore.ListenerRegistration? = null
@@ -56,6 +58,27 @@ fun BlendPickerDialog(
         }
     }
 
+    val blendIds = blends.map { it.first }
+    DisposableEffect(blendIds) {
+        val registrations = blendIds.map { blendId ->
+            repository.observeBlend(
+                blendId = blendId,
+                onChange = { document ->
+                    val names = (document?.get("members") as? List<*>).orEmpty()
+                        .mapNotNull { member ->
+                            (member as? Map<*, *>)?.get("displayName")?.toString()
+                                ?.takeIf { it.isNotBlank() }
+                        }.distinct()
+                    val title = if (names.size >= 2) names.joinToString(" ve ") + " Blend"
+                        else blends.firstOrNull { it.first == blendId }?.second ?: "Flixmode Blend"
+                    labels = labels + (blendId to (title to names.joinToString(" · ")))
+                },
+                onError = { error = it.message ?: "Blend üyeleri yüklenemedi." },
+            )
+        }
+        onDispose { registrations.forEach { it.remove() } }
+    }
+
     AlertDialog(
         onDismissRequest = { if (busyId == null) onDismiss() },
         title = { Text("Blend’e ekle") },
@@ -68,6 +91,9 @@ fun BlendPickerDialog(
                     loading -> CircularProgressIndicator()
                     blends.isEmpty() -> Text("Henüz Blend’in yok. Önce Kitaplık bölümünden bir Blend oluştur veya daveti kabul et.")
                     else -> blends.forEach { (blendId, name) ->
+                        val (title, members) = labels[blendId]
+                            ?: (name to "Üyeler yükleniyor…")
+                        Column(Modifier.fillMaxWidth()) {
                         TextButton(
                             enabled = busyId == null,
                             onClick = {
@@ -86,7 +112,14 @@ fun BlendPickerDialog(
                             },
                         ) {
                             if (busyId == blendId) CircularProgressIndicator()
-                            else Text(name)
+                            else Text(title, style = MaterialTheme.typography.titleSmall)
+                        }
+                        Text(
+                            if (members.isBlank()) "Ortak çalma listesi" else members,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 12.dp, bottom = 6.dp),
+                        )
                         }
                     }
                 }
