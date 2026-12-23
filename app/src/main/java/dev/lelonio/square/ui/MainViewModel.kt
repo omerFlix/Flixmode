@@ -4698,6 +4698,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     }.distinct()
                 _playlist.value = _playlist.value.copy(
                     byline = names.joinToString(" · ").ifBlank { "Ortak çalma listesi" },
+                    artworkUrl = document?.get("coverUrl")?.toString(),
                 )
             },
             onError = { failure ->
