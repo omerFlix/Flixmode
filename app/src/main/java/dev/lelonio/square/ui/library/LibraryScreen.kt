@@ -988,6 +988,7 @@ private fun BlendEntry(
     onOpenBlend: (String, String) -> Unit,
     displayName: String,
     avatarUrl: String?,
+    showPlaylists: Boolean = true,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -1085,39 +1086,42 @@ private fun BlendEntry(
                 Text("Ortak çalma listelerin", style = MaterialTheme.typography.bodySmall)
             }
         }
-        blends.forEach { (blendId, name) ->
-            val memberNames = membersById[blendId].orEmpty()
-            val blendTitle = if (memberNames.size >= 2) {
-                memberNames.joinToString(" ve ") + " Blend"
-            } else {
-                name
-            }
-            val playlist = CatalogPlaylist(
-                uri = dev.lelonio.square.data.BlendRepository.playlistUri(blendId),
-                name = blendTitle,
-                artworkUrl = null,
-                subtitle = memberNames.takeIf { it.isNotEmpty() }?.joinToString(" · ")
-                    ?: "Ortak çalma listesi",
-            )
-            Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.weight(1f)) {
-                    ListRow(
-                        playlist = playlist,
-                        pinned = false,
-                        onClick = { onOpenPlaylist(playlist) },
-                        onLongClick = null,
-                    )
+        if (showPlaylists) {
+            blends.forEach { (blendId, name) ->
+                val memberNames = membersById[blendId].orEmpty()
+                val blendTitle = if (memberNames.size >= 2) {
+                    memberNames.joinToString(" ve ") + " Blend"
+                } else {
+                    name
                 }
-                if (repository.isCurrentUserOwner(ownersById[blendId])) {
-                    androidx.compose.material3.TextButton(
-                        enabled = !deletingBlend,
-                        onClick = { deleteTarget = blendId to name },
-                    ) { Text("Sil", color = MaterialTheme.colorScheme.error) }
+                val playlist = CatalogPlaylist(
+                    uri = dev.lelonio.square.data.BlendRepository.playlistUri(blendId),
+                    name = blendTitle,
+                    artworkUrl = null,
+                    subtitle = memberNames.takeIf { it.isNotEmpty() }?.joinToString(" · ")
+                        ?: "Ortak çalma listesi",
+                )
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.weight(1f)) {
+                        ListRow(
+                            playlist = playlist,
+                            pinned = false,
+                            onClick = { onOpenPlaylist(playlist) },
+                            onLongClick = null,
+                        )
+                    }
+                    if (repository.isCurrentUserOwner(ownersById[blendId])) {
+                        androidx.compose.material3.TextButton(
+                            enabled = !deletingBlend,
+                            onClick = { deleteTarget = blendId to name },
+                        ) { Text("Sil", color = MaterialTheme.colorScheme.error) }
+                    }
                 }
             }
+    
         }
     }
 
