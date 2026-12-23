@@ -3844,7 +3844,7 @@ fun SquareApp(
                             )
                             TrackSheetAction(
                                 "Kapak fotoğrafını değiştir",
-                                PhosphorIcons.Regular.Image,
+                                PhosphorIcons.Regular.PencilSimple,
                             ) {
                                 blendCoverPending = blendId
                                 playlistMenu = null
