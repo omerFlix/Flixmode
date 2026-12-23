@@ -31,15 +31,20 @@ service cloud.firestore {
         && request.resource.data.memberUids == [request.auth.uid]
         && request.resource.data.members.size() == 1;
       allow read: if isMember(blendId) || hasPendingJoin(blendId);
-      allow update: if signedIn()
-        && request.auth.uid in request.resource.data.memberUids
-        && !(request.auth.uid in resource.data.memberUids)
-        && request.resource.data.ownerUid == resource.data.ownerUid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'memberUids'])
-        && request.resource.data.memberUids.hasAll(resource.data.memberUids)
-        && request.resource.data.memberUids.size() == resource.data.memberUids.size() + 1
-        && hasValidJoin(blendId);
-      allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
+      allow update: if (
+          isMember(blendId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['coverUrl'])
+        ) || (
+          signedIn()
+          && request.auth.uid in request.resource.data.memberUids
+          && !(request.auth.uid in resource.data.memberUids)
+          && request.resource.data.ownerUid == resource.data.ownerUid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'memberUids'])
+          && request.resource.data.memberUids.hasAll(resource.data.memberUids)
+          && request.resource.data.memberUids.size() == resource.data.memberUids.size() + 1
+          && hasValidJoin(blendId)
+        );
+      allow delete: if isMember(blendId);
 
       match /joinRequests/{uid} {
         allow create: if signedIn()
