@@ -260,6 +260,7 @@ fun LibraryScreen(
             val blendRepository = remember { dev.lelonio.square.data.BlendRepository() }
             var blendEntries by remember { mutableStateOf(emptyList<Pair<String, String>>()) }
             var blendMembers by remember { mutableStateOf(emptyMap<String, List<String>>()) }
+            var blendCovers by remember { mutableStateOf(emptyMap<String, String>()) }
             LaunchedEffect(blendRepository) {
                 val registration = blendRepository.observeMyBlends(
                     onChange = { blendEntries = it },
@@ -280,19 +281,22 @@ fun LibraryScreen(
                                 }.distinct()
                             blendMembers = if (names.isEmpty()) blendMembers - blendId
                                 else blendMembers + (blendId to names)
+                            val cover = document?.get("coverUrl")?.toString()?.takeIf { it.isNotBlank() }
+                            blendCovers = if (cover == null) blendCovers - blendId
+                                else blendCovers + (blendId to cover)
                         },
                         onError = { android.util.Log.w("LibraryScreen", "Could not load Blend members", it) },
                     )
                 }
                 onDispose { registrations.forEach { it.remove() } }
             }
-            val blendPlaylists = remember(blendEntries, blendMembers) {
+            val blendPlaylists = remember(blendEntries, blendMembers, blendCovers) {
                 blendEntries.map { (blendId, fallbackName) ->
                     val names = blendMembers[blendId].orEmpty()
                     CatalogPlaylist(
                         uri = dev.lelonio.square.data.BlendRepository.playlistUri(blendId),
                         name = if (names.size >= 2) names.joinToString(" ve ") + " Blend" else fallbackName,
-                        artworkUrl = null,
+                        artworkUrl = blendCovers[blendId],
                         subtitle = names.joinToString(" · ").ifBlank { "Ortak çalma listesi" },
                     )
                 }
