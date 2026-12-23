@@ -539,6 +539,8 @@ fun SquareApp(
     // is sent to the leader; a transition caused by an incoming leader snapshot
     // is suppressed once so it cannot echo back and create a command loop.
     val nearbyAppliedUri = remember { mutableStateOf<String?>(null) }
+    val nearbyLoadingUri = remember { mutableStateOf<String?>(null) }
+    val nearbyAwaitingUri = remember { mutableStateOf<String?>(null) }
     androidx.compose.runtime.DisposableEffect(player, nearbyFollower, nearbyState.connected) {
         if (player == null || !nearbyFollower || nearbyState.connected.isEmpty()) {
             onDispose { }
@@ -576,7 +578,9 @@ fun SquareApp(
             while (true) {
                 if (remote == null) {
                     val uri = player?.currentMediaItem?.mediaId.orEmpty()
-                    if (uri.isNotBlank()) {
+                    val awaitingUri = nearbyAwaitingUri.value
+                    if (uri.isNotBlank() && (awaitingUri == null || awaitingUri == uri)) {
+                        if (awaitingUri == uri) nearbyAwaitingUri.value = null
                         dev.lelonio.square.playback.nearby.NearbyPlaybackSync.send(
                             org.json.JSONObject().put("type", "snapshot")
                                 .put("uri", uri)
@@ -597,6 +601,10 @@ fun SquareApp(
                 val base = message.optLong("positionMs", 0L)
                 val target = base + if (playing) (System.currentTimeMillis() - sentAt).coerceIn(0L, 1500L) else 0L
                 if (local.mediaId != uri) {
+                    // Snapshots arrive repeatedly while a new media item is preparing.
+                    // Load a URI once instead of restarting the same track every 300 ms.
+                    if (nearbyLoadingUri.value == uri) return@collect
+                    nearbyLoadingUri.value = uri
                     val track = viewModel.resolveNearbyTrack(uri)
                     if (track == null) {
                         dev.lelonio.square.playback.nearby.NearbyPlaybackSync.setError("Bu şarkı bu cihazın seçili müzik kaynağında bulunamadı: $uri")
@@ -609,6 +617,7 @@ fun SquareApp(
                         }
                     }
                 } else {
+                    if (nearbyLoadingUri.value == uri) nearbyLoadingUri.value = null
                     val current = player?.currentPosition ?: 0L
                     // Correct drift frequently enough to keep the two local
                     // decoders close, without seeking for ordinary network jitter.
@@ -641,6 +650,7 @@ fun SquareApp(
                             dev.lelonio.square.playback.nearby.NearbyPlaybackSync.setError("Tablette seçilen şarkı telefonda bulunamadı: $uri")
                         } else {
                             val position = message.optLong("positionMs").coerceAtLeast(0L)
+                             nearbyAwaitingUri.value = uri
                             onPlay(listOf(track), 0, null, false, "Yakındaki cihaz", position)
                             if (!message.optBoolean("playing", true)) {
                                 kotlinx.coroutines.delay(300)
