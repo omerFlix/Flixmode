@@ -104,14 +104,15 @@ class BlendRepository(
     fun isCurrentUserOwner(ownerUid: String?): Boolean =
         !ownerUid.isNullOrBlank() && auth.currentUser?.uid == ownerUid
 
-    /** Deletes the shared Blend for everyone. Only its creator may perform this operation. */
+    /** Deletes the shared Blend for everyone. Either member may perform this operation. */
     suspend fun deleteBlendForEveryone(blendId: String) {
         val uid = ensureIdentity()
         val blendRef = db.collection("blends").document(blendId)
         val snapshot = blendRef.get().awaitResult()
         check(snapshot.exists()) { "Bu Blend zaten silinmiş." }
-        check(snapshot.getString("ownerUid") == uid) {
-            "Blend'i herkes için yalnızca oluşturan kişi silebilir."
+        val members = snapshot.get("memberUids") as? List<*>
+        check(members?.contains(uid) == true) {
+            "Bu Blend'i yalnızca üyeleri silebilir."
         }
         val tracks = blendRef.collection("tracks").get().awaitResult().documents
         tracks.chunked(400).forEach { chunk ->
@@ -121,6 +122,18 @@ class BlendRepository(
         }
         blendRef.delete().awaitResult()
         removeMyBlendReference(blendId)
+    }
+
+    /** Updates the shared playlist cover using artwork already present in the Blend. */
+    suspend fun updateCover(blendId: String, artworkUrl: String?) {
+        val uid = ensureIdentity()
+        val blendRef = db.collection("blends").document(blendId)
+        val snapshot = blendRef.get().awaitResult()
+        check(snapshot.exists()) { "Bu Blend artık mevcut değil." }
+        check((snapshot.get("memberUids") as? List<*>)?.contains(uid) == true) {
+            "Bu Blend'in kapağını yalnızca üyeleri değiştirebilir."
+        }
+        blendRef.update("coverUrl", artworkUrl).awaitResult()
     }
 
     suspend fun removeMyBlendReference(blendId: String) {
