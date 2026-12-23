@@ -4,7 +4,7 @@ Run it after changing the artwork:
 
     python3 tools/icon.py
 
-Source: app/icon-src/icona.png. Light and dark launchers get the same icon —
+Source: app/icon-src/icona.webp. Light and dark launchers get the same icon —
 it is a dark plate with a bright mark, which is legible either way, and two
 variants of one design would only drift apart.
 
@@ -23,7 +23,7 @@ mask the launcher applies then cuts into flat colour instead of into the mark.
 from PIL import Image
 import os
 
-SOURCE = "app/icon-src/icona.png"
+SOURCE = "app/icon-src/icona.webp"
 RES = "app/src/main/res"
 
 DENSITIES = {"mdpi": 1, "hdpi": 1.5, "xhdpi": 2, "xxhdpi": 3, "xxxhdpi": 4}
