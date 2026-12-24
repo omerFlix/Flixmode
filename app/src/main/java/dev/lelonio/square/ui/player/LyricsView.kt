@@ -231,10 +231,9 @@ fun LyricsView(
 }
 
 /**
- * How far past the last report the position is carried: a little over the time
- * between reports, so a stalled player does not leave the words running ahead.
+ * The player reports position periodically. Between reports, advance on every
+ * display frame; the next report cancels and re-anchors this loop.
  */
-private const val MAX_EXTRAPOLATION_MS = 350L
 
 /**
  * The playback position, advanced every frame between reports.
@@ -256,10 +255,10 @@ private fun rememberSmoothPosition(
 
         val rate = speed.takeIf { it > 0f } ?: 1f
         val startedAt = withFrameMillis { it }
-        var elapsed = 0L
-        while (elapsed < MAX_EXTRAPOLATION_MS) {
+        while (true) {
             withFrameMillis { frame ->
-                elapsed = (frame - startedAt).coerceAtMost(MAX_EXTRAPOLATION_MS)
+                // Keep word/letter animation fluid between player reports.
+                val elapsed = (frame - startedAt).coerceAtLeast(0L)
                 smoothed.longValue = reported + (elapsed * rate).toLong()
             }
         }

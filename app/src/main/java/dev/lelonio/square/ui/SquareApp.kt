@@ -542,6 +542,8 @@ fun SquareApp(
     val nearbyAppliedUri = remember { mutableStateOf<String?>(null) }
     val nearbyLoadingUri = remember { mutableStateOf<String?>(null) }
     val nearbyAwaitingUri = remember { mutableStateOf<String?>(null) }
+    // Weak connections must not turn every delayed snapshot into a seek.
+    val nearbyLastCorrectionAt = remember { mutableStateOf(0L) }
     androidx.compose.runtime.DisposableEffect(player, nearbyFollower, nearbyState.isLeader, nearbyState.connected) {
         if (player == null || nearbyState.connected.isEmpty()) {
             onDispose { }
@@ -602,7 +604,7 @@ fun SquareApp(
                         )
                     }
                 }
-                kotlinx.coroutines.delay(120)
+                kotlinx.coroutines.delay(500)
             }
         } else {
             dev.lelonio.square.playback.nearby.NearbyPlaybackSync.messages.collect { message ->
@@ -630,12 +632,26 @@ fun SquareApp(
                     }
                 } else {
                     if (nearbyLoadingUri.value == uri) nearbyLoadingUri.value = null
-                    val current = player?.currentPosition ?: 0L
-                    // Correct drift frequently enough to keep the two local
-                    // decoders close, without seeking for ordinary network jitter.
-                    if (kotlin.math.abs(target - current) > 120L) player?.seekTo(target)
-                    if (playing && player?.playWhenReady != true) player?.play()
-                    if (!playing && player?.playWhenReady == true) player?.pause()
+                    val followerPlayer = player
+                    val current = followerPlayer?.currentPosition ?: 0L
+                    val now = android.os.SystemClock.elapsedRealtime()
+                    val drift = kotlin.math.abs(target - current)
+                    // Ignore small jitter and never seek while buffering.
+                    // Large corrections are rate-limited to avoid timeline jumps.
+                    if (
+                        followerPlayer != null &&
+                        followerPlayer.playbackState == Player.STATE_READY &&
+                        drift > 900L &&
+                        now - nearbyLastCorrectionAt.value >= 4_000L
+                    ) {
+                        val safeTarget = if (followerPlayer.duration > 0) {
+                            target.coerceIn(0L, followerPlayer.duration)
+                        } else target
+                        followerPlayer.seekTo(safeTarget)
+                        nearbyLastCorrectionAt.value = now
+                    }
+                    if (playing && followerPlayer?.playWhenReady != true) followerPlayer?.play()
+                    if (!playing && followerPlayer?.playWhenReady == true) followerPlayer.pause()
                 }
             }
         }
