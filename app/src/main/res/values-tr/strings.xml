@@ -283,7 +283,7 @@
     <string name="update_downloading">İndiriliyor…</string>
     <string name="update_channel">Uygulama güncellemeleri</string>
     <string name="notification_update_title">Flixmode %1$s güncellemesi hazır</string>
-    <string name="notification_update_body">Değişiklikleri görmek ve APK'yı indirmek için son sürümü aç.</string>
+    <string name="notification_update_body">Değişiklikleri görmek ve APK dosyasını indirmek için son sürümü aç.</string>
     <string name="notification_prayer_title">Ezan vakti</string>
     <string name="notification_prayer_body">%1$s vakti girdi.</string>
     <string name="prayer_notifications">Namaz vakti bildirimleri</string>

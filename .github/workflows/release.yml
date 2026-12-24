@@ -133,10 +133,10 @@ jobs:
         run: |
           name="square-${{ steps.version.outputs.name }}"
           release_tag="${{ steps.version.outputs.tag }}"
-          # Build a readable changelog from commits since the previous version tag.
+          # Sürüm notlarını son etiketten bu etikete kadar olan gerçek commitlerden üret.
           previous_tag=$(git tag --list 'v[0-9]*' --sort=-version:refname | grep -Fxv "$release_tag" | head -n 1 || true)
           {
-            echo "## What's changed"
+            echo "## Bu sürümde neler değişti?"
             echo
             if [ -n "$previous_tag" ]; then
               git log "$previous_tag..$release_tag" --no-merges --pretty=format:'- %s' \
@@ -146,9 +146,12 @@ jobs:
             fi
             echo
             echo
-            echo "## Installation"
+            echo "## APK indirme"
             echo
-            echo "- Download the APK matching your device architecture, or use the universal APK."
+            echo "- Cihazına uygun mimarideki APK dosyasını indir. Emin değilsen universal APK dosyasını seç."
+            echo "- arm64-v8a: Çoğu güncel Android cihaz"
+            echo "- armeabi-v7a: 32-bit Android cihazlar"
+            echo "- universal: Genel uyumluluk paketi"
           } > release-notes.md
 
           if gh release view "$release_tag" > /dev/null 2>&1; then
