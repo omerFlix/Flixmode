@@ -864,7 +864,7 @@ fun SettingsScreen(
                     label = stringResource(R.string.prayer_notifications_toggle),
                     checked = prayerAlerts,
                     backdrop = backdrop,
-                    icon = PhosphorIcons.Regular.Bell,
+                    icon = PhosphorIcons.Regular.Info,
                     onChange = {
                         dev.lelonio.square.notifications.PrayerNotifications.setEnabled(context, it)
                     },
