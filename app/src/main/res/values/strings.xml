@@ -290,6 +290,13 @@
     <string name="update_now">Update</string>
     <string name="update_downloading">Downloading…</string>
     <string name="update_channel">App updates</string>
+    <string name="notification_update_title">Flixmode %1$s is available</string>
+    <string name="notification_update_body">Open the latest release to see changes and download the update.</string>
+    <string name="notification_prayer_title">Prayer time</string>
+    <string name="notification_prayer_body">%1$s time has started.</string>
+    <string name="prayer_notifications">Prayer-time notifications</string>
+    <string name="prayer_notifications_toggle">Notify at prayer times</string>
+    <string name="prayer_notifications_note">Uses Istanbul coordinates and the Diyanet calculation method. Android may delay alerts when exact alarms are unavailable.</string>
     <string name="update_installing">Waiting for you to confirm</string>
     <string name="update_needs_permission">Allow installing — tap</string>
     <string name="update_failed">Not now — tap to retry</string>

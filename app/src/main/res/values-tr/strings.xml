@@ -282,6 +282,13 @@
     <string name="update_now">Güncelle</string>
     <string name="update_downloading">İndiriliyor…</string>
     <string name="update_channel">Uygulama güncellemeleri</string>
+    <string name="notification_update_title">Flixmode %1$s güncellemesi hazır</string>
+    <string name="notification_update_body">Değişiklikleri görmek ve APK'yı indirmek için son sürümü aç.</string>
+    <string name="notification_prayer_title">Ezan vakti</string>
+    <string name="notification_prayer_body">%1$s vakti girdi.</string>
+    <string name="prayer_notifications">Namaz vakti bildirimleri</string>
+    <string name="prayer_notifications_toggle">Ezan vakitlerinde bildirim gönder</string>
+    <string name="prayer_notifications_note">İstanbul koordinatları ve Diyanet hesaplama yöntemi kullanılır. Kesin alarm izni yoksa Android bildirimleri geciktirebilir.</string>
     <string name="update_installing">Onayın bekleniyor</string>
     <string name="update_needs_permission">Yüklemeye izin ver — dokun</string>
     <string name="update_failed">Şimdi olmadı — yeniden denemek için dokun</string>

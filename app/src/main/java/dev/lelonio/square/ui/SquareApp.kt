@@ -923,6 +923,8 @@ fun SquareApp(
         .collectAsStateWithLifecycle()
     val spotifyVideoGeneration by dev.lelonio.square.backend.spotify.SpotifyVideoMode.generation
         .collectAsStateWithLifecycle()
+    val youtubeVideoGeneration by YouTubeVideoMode.generation.collectAsStateWithLifecycle()
+    val videoAttachKey = spotifyVideoGeneration to youtubeVideoGeneration
 
     val liveQueue by queueSource
 
@@ -1476,13 +1478,12 @@ fun SquareApp(
                 // fresh when the mode is entered, and a surface attached to the
                 // one before it shows nothing at all.
                 player?.let {
-                    val key = if (spotifyVideoOn) spotifyVideoGeneration else null
                     // Fitted, not filled: the system clamps the window's
                     // shape, and a picture wider than it allows was stretched
                     // to the window.
                     dev.lelonio.square.ui.player.VideoSurface(
                         it,
-                        attachKey = key,
+                        attachKey = videoAttachKey,
                         modifier = Modifier.aspectRatio(
                             dev.lelonio.square.ui.player.rememberVideoRatio(it, key),
                         ),
@@ -1514,7 +1515,7 @@ fun SquareApp(
         SquareTheme(seed = glassAccent) {
             dev.lelonio.square.ui.player.FullScreenVideo(
                 player = player,
-                attachKey = spotifyVideoGeneration,
+                attachKey = videoAttachKey,
                 state = playerState,
                 positionMs = positionMs,
                 onTogglePlay = { player.togglePlay() },
@@ -3788,7 +3789,7 @@ fun SquareApp(
                                         )
                                     },
                                 videoPlayer = player,
-                                videoAttachKey = spotifyVideoGeneration,
+                                videoAttachKey = videoAttachKey,
                             )
                           }
                         },

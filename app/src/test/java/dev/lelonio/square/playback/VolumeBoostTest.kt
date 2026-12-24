@@ -33,7 +33,7 @@ class VolumeBoostTest {
         val input = ShortArray(480) { 16_000 }
         val output = process(input, 5f)
         val peak = output.maxOf { kotlin.math.abs(it.toInt()) }
-        assertTrue("boost should still raise the loud programme", peak > 16_000)
+        assertTrue("boost should raise the loud programme close to the available headroom", peak >= 30_000)
         assertTrue("limiter must keep output below its ceiling", peak <= (32_768f * 0.97f).toInt())
     }
 

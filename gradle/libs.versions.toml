@@ -12,6 +12,7 @@ serialization = "1.7.3"
 ktor = "3.5.2"
 firebaseBom = "35.3.0"
 nearby = "19.5.1"
+work = "2.12.0"
 
 [libraries]
 rive = { group = "app.rive", name = "rive-android", version.ref = "rive" }
@@ -24,6 +25,7 @@ reorderable = { module = "sh.calvin.reorderable:reorderable", version = "3.1.0" 
 androidx-security-crypto = { module = "androidx.security:security-crypto", version = "1.1.0-alpha06" }
 androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
 androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
+androidx-work-runtime = { module = "androidx.work:work-runtime", version.ref = "work" }
 
 firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebaseBom" }
 firebase-auth = { module = "com.google.firebase:firebase-auth" }

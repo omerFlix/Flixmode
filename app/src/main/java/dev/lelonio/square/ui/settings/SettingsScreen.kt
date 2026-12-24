@@ -856,6 +856,28 @@ fun SettingsScreen(
             }
         }
 
+        if (shown == SettingsPage.App && "system" in openGroups) groupItem("prayer-notifications", Group.SYSTEM) {
+            val prayerAlerts by dev.lelonio.square.notifications.PrayerNotifications.enabled
+                .collectAsStateWithLifecycle()
+            Section(stringResource(R.string.prayer_notifications)) {
+                DownloadSwitch(
+                    label = stringResource(R.string.prayer_notifications_toggle),
+                    checked = prayerAlerts,
+                    backdrop = backdrop,
+                    icon = PhosphorIcons.Regular.Bell,
+                    onChange = {
+                        dev.lelonio.square.notifications.PrayerNotifications.setEnabled(context, it)
+                    },
+                )
+                Text(
+                    stringResource(R.string.prayer_notifications_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = InkDim,
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
+                )
+            }
+        }
+
         if (shown == SettingsPage.App && "system" in openGroups) groupEnd(Group.SYSTEM)
 
         if (shown == SettingsPage.About) item("author") {

@@ -74,6 +74,9 @@ fun CanvasSurface(
 
     val exoPlayer = remember(url) {
         ExoPlayer.Builder(context).build().apply {
+            // The Canvas is silent decoration; it must never take focus from
+            // the actual music player.
+            setAudioAttributes(androidx.media3.common.AudioAttributes.DEFAULT, false)
             setMediaItem(canvasMediaItem(url))
             repeatMode = Player.REPEAT_MODE_ONE
             // Canvases ship with an audio track often enough to matter, and
@@ -98,9 +101,27 @@ fun CanvasSurface(
             override fun onRenderedFirstFrame() {
                 ready.value()
             }
+
+            override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                android.util.Log.w("SpotifyCanvas", "Canvas playback failed: ${error.errorCodeName}", error)
+            }
         }
         exoPlayer.addListener(listener)
         onDispose { exoPlayer.removeListener(listener) }
+    }
+
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    val wanted = rememberUpdatedState(isPlaying)
+    DisposableEffect(lifecycle, exoPlayer) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            when (event) {
+                androidx.lifecycle.Lifecycle.Event.ON_STOP -> exoPlayer.pause()
+                androidx.lifecycle.Lifecycle.Event.ON_START -> if (wanted.value) exoPlayer.play()
+                else -> Unit
+            }
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
     }
 
     DisposableEffect(exoPlayer) {
@@ -163,6 +184,11 @@ fun CanvasSurface(
                 texture = view.videoSurfaceView as? android.view.TextureView
                 if (exoPlayer.playbackState == Player.STATE_IDLE) exoPlayer.prepare()
             }
+        },
+        onRelease = { view ->
+            // Do not leave a released ExoPlayer attached to a recycled view.
+            view.player = null
+            texture = null
         },
         modifier = modifier,
     )

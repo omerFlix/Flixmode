@@ -117,6 +117,31 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+        requestNotificationPermissionOnce()
+    }
+
+    private fun requestNotificationPermissionOnce() {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) return
+        if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) return
+
+        val preferences = getSharedPreferences("notification_permissions", MODE_PRIVATE)
+        if (preferences.getBoolean("post_notifications_asked", false)) return
+        preferences.edit().putBoolean("post_notifications_asked", true).apply()
+
+        window.decorView.post {
+            if (!isFinishing) {
+                requestPermissions(
+                    arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),
+                    REQUEST_NOTIFICATION_PERMISSION,
+                )
+            }
+        }
+    }
+
+    private companion object {
+        const val REQUEST_NOTIFICATION_PERMISSION = 8102
     }
 
     /**

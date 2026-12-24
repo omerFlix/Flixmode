@@ -27,7 +27,11 @@ object VolumeBoost {
     private const val FULL_SCALE = 32768f
     private const val PEAK_CEILING = 0.97f
     private const val COMPRESSOR_THRESHOLD = 0.72f
-    private const val COMPRESSOR_RATIO = 8f
+    // 8:1 was reducing already-mastered tracks too aggressively: 500% on
+    // ordinary loud material often landed barely above its original level.
+    // 4:1 uses more of the available headroom while the final ceiling still
+    // prevents digital clipping.
+    private const val COMPRESSOR_RATIO = 4f
     private const val RELEASE_MS = 80f
     private const val MAX_GAIN = 5f
 

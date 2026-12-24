@@ -1027,7 +1027,7 @@ fun PlayerScreen(
                     // there is nothing to draw in between. Standing in the
                     // artwork for those few hundred milliseconds is invisible;
                     // a black rectangle sliding down the screen is not.
-                    clip.isVideo && LocalGlassEnabled.current -> CanvasSurface(
+                    clip.isVideo -> CanvasSurface(
                         url = clip.url,
                         // Still behind a panel. Out of focus and dimmed, the
                         // motion is barely there, and it was the most costly
@@ -1036,7 +1036,12 @@ fun PlayerScreen(
                         // glass redrawn over it, which is what made the lyrics
                         // stutter. A still frame is blurred once.
                         isPlaying = state.isPlaying && !panelOpen,
-                        onFirstFrame = { canvasReady = true },
+                        onFirstFrame = {
+                            // Crossfade keeps the previous Canvas composed for
+                            // a moment. Its late first-frame callback must not
+                            // reveal the new track's still-empty TextureView.
+                            if (clip.url == canvas?.url) canvasReady = true
+                        },
                         // Only while this clip is still the one playing.
                         //
                         // A Crossfade keeps the outgoing content alive for the
@@ -1051,13 +1056,6 @@ fun PlayerScreen(
                         },
                         modifier = Modifier.fillMaxSize(),
                     )
-
-                    // Nothing at all, rather than the cover: what shows through
-                    // is the app's own blurred artwork, which is the same
-                    // picture out of focus and reads as the clip softening for a
-                    // moment. Dropping a sharp cover in for the length of the
-                    // animation was worse than the black rectangle it fixed.
-                    clip.isVideo -> Unit
 
                     // A handful of canvases are stills rather than clips.
                     else -> AsyncImage(

@@ -21,6 +21,11 @@ object YouTubeVideoMode {
     private val _enabled = MutableStateFlow(false)
     val enabled: StateFlow<Boolean> = _enabled.asStateFlow()
 
+    // Incremented whenever the video stream is rebuilt, so the UI can detach
+    // and reattach the output surface to the new decoder.
+    private val _generation = MutableStateFlow(0)
+    val generation: StateFlow<Int> = _generation.asStateFlow()
+
     /**
      * Flips the mode and reloads the current track in the new one.
      *
@@ -46,6 +51,7 @@ object YouTubeVideoMode {
         player.seekTo(index, position)
         player.prepare()
         if (wasPlaying) player.play()
+        _generation.value += 1
     }
 
     private val _pictureInPicture = MutableStateFlow(false)
@@ -65,9 +71,11 @@ object YouTubeVideoMode {
 
     /** Back to sound alone — for when the source or the track changes under it. */
     fun reset() {
+        val changed = _enabled.value || byItem
         _enabled.value = false
         byItem = false
         audioOnly = false
+        if (changed) _generation.value += 1
     }
 
     /**
@@ -98,13 +106,17 @@ object YouTubeVideoMode {
     fun onItem(mediaId: String?) {
         audioOnly = false
         val video = mediaId?.startsWith(YouTubeBackend.VIDEO_PREFIX) == true
+        var changed = false
         if (video && !_enabled.value) {
             byItem = true
             _enabled.value = true
+            changed = true
         } else if (!video && byItem) {
             byItem = false
             _enabled.value = false
+            changed = true
         }
+        if (changed) _generation.value += 1
     }
 
     /** Whether [uri] should open as video: a video always, a song when the button says so. */
