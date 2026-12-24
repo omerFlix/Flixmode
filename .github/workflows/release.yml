@@ -140,7 +140,7 @@ jobs:
             echo
             if [ -n "$previous_tag" ]; then
               git log "$previous_tag..$release_tag" --no-merges --pretty=format:'- %s' \
-                | grep -vE '^- (Bump version to |chore\\(release\\):)' || true
+                | grep -vE '^- (Bump version to |chore\(release\):)' || true
             else
               git log -n 20 "$release_tag" --no-merges --pretty=format:'- %s'
             fi
