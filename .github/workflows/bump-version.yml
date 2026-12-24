@@ -41,6 +41,7 @@ jobs:
           token: ${{ secrets.RELEASE_TOKEN }}
 
       - name: Check the build is still the latest main commit
+        id: freshness
         if: github.event_name == 'workflow_run'
         env:
           BUILT_SHA: ${{ github.event.workflow_run.head_sha }}
@@ -48,10 +49,11 @@ jobs:
           current=$(git rev-parse HEAD)
           if [ "$current" != "$BUILT_SHA" ]; then
             echo "A newer commit is already on main; skipping this stale build."
-            exit 0
+            echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Raise the version
+        if: steps.freshness.outputs.skip != 'true'
         env:
           PART: ${{ github.event_name == 'workflow_dispatch' && inputs.part || 'patch' }}
         run: |
@@ -93,6 +95,7 @@ jobs:
           echo "Version $name ($code) -> $new_name ($new_code)"
 
       - name: Commit, tag, and push to trigger Release
+        if: steps.freshness.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
         run: |
