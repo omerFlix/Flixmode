@@ -133,14 +133,33 @@ jobs:
         run: |
           name="square-${{ steps.version.outputs.name }}"
           release_tag="${{ steps.version.outputs.tag }}"
+          # Build a readable changelog from commits since the previous version tag.
+          previous_tag=$(git tag --list 'v[0-9]*' --sort=-version:refname | grep -Fxv "$release_tag" | head -n 1 || true)
+          {
+            echo "## What's changed"
+            echo
+            if [ -n "$previous_tag" ]; then
+              git log "$previous_tag..$release_tag" --no-merges --pretty=format:'- %s' \
+                | grep -vE '^- (Bump version to |chore\\(release\\):)' || true
+            else
+              git log -n 20 "$release_tag" --no-merges --pretty=format:'- %s'
+            fi
+            echo
+            echo
+            echo "## Installation"
+            echo
+            echo "- Download the APK matching your device architecture, or use the universal APK."
+          } > release-notes.md
+
           if gh release view "$release_tag" > /dev/null 2>&1; then
             gh release upload "$release_tag" "$name-arm64-v8a.apk" --clobber
             release_id=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$release_tag" --jq .id)
             gh api "repos/$GITHUB_REPOSITORY/releases/$release_id" -X PATCH -F draft=false \
-              -f name="${{ steps.version.outputs.name }}"
+              -f name="${{ steps.version.outputs.name }}" \
+              -F body=@release-notes.md
           else
             gh release create "$release_tag" "$name-arm64-v8a.apk" \
-              --title "${{ steps.version.outputs.name }}" --generate-notes
+              --title "${{ steps.version.outputs.name }}" --notes-file release-notes.md
           fi
           gh release upload "$release_tag" "$name-armeabi-v7a.apk" "$name-universal.apk" --clobber
 
