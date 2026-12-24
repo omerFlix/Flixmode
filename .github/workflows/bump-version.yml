@@ -83,8 +83,25 @@ jobs:
             fi
           fi
 
-          sed -i -E "s/^([[:space:]]*versionCode[[:space:]]*=[[:space:]]*)[0-9]+/\1$new_code/" "$file"
-          sed -i -E "s/^([[:space:]]*versionName[[:space:]]*=[[:space:]]*)\"[^\"]+\"/\1\\"$new_name\\"/" "$file"
+          VERSION_CODE="$new_code" VERSION_NAME="$new_name" python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+          path = Path("app/build.gradle.kts")
+          text = path.read_text()
+          text, code_count = re.subn(
+              r"(?m)^(\\s*versionCode\\s*=\\s*)\\d+",
+              lambda m: m.group(1) + os.environ["VERSION_CODE"],
+              text,
+          )
+          text, name_count = re.subn(
+              r'(?m)^(\\s*versionName\\s*=\\s*)"[^"]+"',
+              lambda m: m.group(1) + '"' + os.environ["VERSION_NAME"] + '"',
+              text,
+          )
+          if code_count != 1 or name_count != 1:
+              raise SystemExit(f"Expected one versionCode and versionName; found {code_count} and {name_count}")
+          path.write_text(text)
+          PY
           echo "NEW_NAME=$new_name" >> "$GITHUB_ENV"
           echo "Version $name ($code) -> $new_name ($new_code)"
 
