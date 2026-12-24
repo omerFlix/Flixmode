@@ -26,6 +26,7 @@ import kotlin.math.roundToInt
 object VolumeBoost {
     private const val FULL_SCALE = 32768f
     private const val PEAK_CEILING = 0.97f
+    private const val PEAK_CEILING_SAMPLE = (FULL_SCALE * PEAK_CEILING).toInt()
     private const val COMPRESSOR_THRESHOLD = 0.72f
     // 8:1 was reducing already-mastered tracks too aggressively: 500% on
     // ordinary loud material often landed barely above its original level.
@@ -92,7 +93,7 @@ object VolumeBoost {
                 val appliedGain = requestedGain * limiterReduction
                 for (i in start until end) {
                     val scaled = (samples.get(i) * appliedGain).roundToInt()
-                        .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
+                        .coerceIn(-PEAK_CEILING_SAMPLE, PEAK_CEILING_SAMPLE)
                     samples.put(i, scaled.toShort())
                 }
             }
