@@ -36,13 +36,13 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
-          token: \${{ secrets.RELEASE_TOKEN }}
+          token: ${{ secrets.RELEASE_TOKEN }}
 
       - name: Check build freshness
         id: freshness
         if: github.event_name == 'workflow_run'
         env:
-          BUILT_SHA: \${{ github.event.workflow_run.head_sha }}
+          BUILT_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           if [ "$(git rev-parse HEAD)" != "$BUILT_SHA" ]; then
             echo "A newer commit is already on main; skipping this build."
@@ -52,7 +52,7 @@ jobs:
       - name: Raise the version
         if: steps.freshness.outputs.skip != 'true'
         env:
-          PART: \${{ github.event_name == 'workflow_dispatch' && inputs.part || 'patch' }}
+          PART: ${{ github.event_name == 'workflow_dispatch' && inputs.part || 'patch' }}
         run: |
           set -euo pipefail
           file=app/build.gradle.kts
@@ -75,7 +75,7 @@ jobs:
 
           latest=$(git tag --list 'v[0-9]*' | sort -V | tail -n 1)
           if [ -n "$latest" ]; then
-            latest_version="\${latest#v}"
+            latest_version="${latest#v}"
             if [ "$(printf '%s\n%s\n' "$new_name" "$latest_version" | sort -V | tail -n 1)" = "$latest_version" ]; then
               IFS=. read -r major minor patch <<< "$latest_version"
               patch=$((patch + 1))
@@ -91,7 +91,7 @@ jobs:
       - name: Commit, tag, and push to trigger Release
         if: steps.freshness.outputs.skip != 'true'
         env:
-          GH_TOKEN: \${{ secrets.RELEASE_TOKEN }}
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
