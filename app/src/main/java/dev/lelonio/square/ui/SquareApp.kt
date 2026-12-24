@@ -1485,7 +1485,7 @@ fun SquareApp(
                         it,
                         attachKey = videoAttachKey,
                         modifier = Modifier.aspectRatio(
-                            dev.lelonio.square.ui.player.rememberVideoRatio(it, key),
+                            dev.lelonio.square.ui.player.rememberVideoRatio(it, videoAttachKey),
                         ),
                     )
                 }
