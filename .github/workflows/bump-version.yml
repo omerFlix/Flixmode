@@ -1,7 +1,5 @@
 name: Automatic release
 
-# Publish a new version after every successful main-branch APK build.
-# RELEASE_TOKEN is a PAT with contents:write and permission to trigger Actions.
 on:
   workflow_run:
     workflows: ["Build"]
@@ -10,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       part:
-        description: "Which part of the version to raise"
+        description: "Version component to increment"
         type: choice
         options: [patch, minor, major]
         default: patch
@@ -38,31 +36,30 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
-          token: ${{ secrets.RELEASE_TOKEN }}
+          token: \${{ secrets.RELEASE_TOKEN }}
 
-      - name: Check the build is still the latest main commit
+      - name: Check build freshness
         id: freshness
         if: github.event_name == 'workflow_run'
         env:
-          BUILT_SHA: ${{ github.event.workflow_run.head_sha }}
+          BUILT_SHA: \${{ github.event.workflow_run.head_sha }}
         run: |
-          current=$(git rev-parse HEAD)
-          if [ "$current" != "$BUILT_SHA" ]; then
-            echo "A newer commit is already on main; skipping this stale build."
+          if [ "$(git rev-parse HEAD)" != "$BUILT_SHA" ]; then
+            echo "A newer commit is already on main; skipping this build."
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Raise the version
         if: steps.freshness.outputs.skip != 'true'
         env:
-          PART: ${{ github.event_name == 'workflow_dispatch' && inputs.part || 'patch' }}
+          PART: \${{ github.event_name == 'workflow_dispatch' && inputs.part || 'patch' }}
         run: |
           set -euo pipefail
           file=app/build.gradle.kts
-          code=$(sed -n 's/^ *versionCode = \\([0-9]*\\)$/\\1/p' "$file")
-          name=$(sed -n 's/^ *versionName = "\\(.*\\)"$/\\1/p' "$file")
+          code=$(grep -E '^[[:space:]]*versionCode[[:space:]]*=' "$file" | grep -oE '[0-9]+' | head -n 1)
+          name=$(grep -E '^[[:space:]]*versionName[[:space:]]*=' "$file" | sed -E 's/.*"([^"]+)".*/\1/')
           if [ -z "$code" ] || [ -z "$name" ]; then
-            echo "::error::could not read versionCode or versionName from $file"
+            echo "::error::Could not parse versionCode/versionName in $file"
             exit 1
           fi
 
@@ -71,33 +68,30 @@ jobs:
             major) major=$((major + 1)); minor=0; patch=0 ;;
             minor) minor=$((minor + 1)); patch=0 ;;
             patch) patch=$((patch + 1)) ;;
-            *) echo "::error::Unknown version part: $PART"; exit 1 ;;
+            *) echo "::error::Unknown version component: $PART"; exit 1 ;;
           esac
           new_name="$major.$minor.$patch"
           new_code=$((code + 1))
 
-          # Never reuse an existing tag, even if the Gradle version was edited manually.
           latest=$(git tag --list 'v[0-9]*' | sort -V | tail -n 1)
           if [ -n "$latest" ]; then
-            latest_version="${latest#v}"
-            if [ "$(printf '%s\\n%s\\n' "$new_name" "$latest_version" | sort -V | tail -n 1)" = "$latest_version" ]; then
+            latest_version="\${latest#v}"
+            if [ "$(printf '%s\n%s\n' "$new_name" "$latest_version" | sort -V | tail -n 1)" = "$latest_version" ]; then
               IFS=. read -r major minor patch <<< "$latest_version"
               patch=$((patch + 1))
               new_name="$major.$minor.$patch"
-              new_code=$((code + 1))
             fi
           fi
 
-          sed -i "s/^\\( *\\)versionCode = [0-9]*$/\\1versionCode = $new_code/" "$file"
-          sed -i "s/^\\( *\\)versionName = \".*\"$/\\1versionName = \"$new_name\"/" "$file"
-
+          sed -i -E "s/^([[:space:]]*versionCode[[:space:]]*=[[:space:]]*)[0-9]+/\1$new_code/" "$file"
+          sed -i -E "s/^([[:space:]]*versionName[[:space:]]*=[[:space:]]*)\"[^\"]+\"/\1\\"$new_name\\"/" "$file"
           echo "NEW_NAME=$new_name" >> "$GITHUB_ENV"
           echo "Version $name ($code) -> $new_name ($new_code)"
 
       - name: Commit, tag, and push to trigger Release
         if: steps.freshness.outputs.skip != 'true'
         env:
-          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          GH_TOKEN: \${{ secrets.RELEASE_TOKEN }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
