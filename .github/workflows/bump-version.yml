@@ -1,14 +1,12 @@
-name: Bump version
+name: Automatic release
 
-# After a PR is merged into main, bump the patch version and push a tag.
-# The tag starts the Release workflow, which builds, signs and publishes APKs.
-#
-# RELEASE_TOKEN must have contents:write and actions/workflows permissions.
-# The default GITHUB_TOKEN cannot start the tag-triggered Release workflow.
-
+# Publish a new version after every successful main-branch APK build.
+# RELEASE_TOKEN is a PAT with contents:write and permission to trigger Actions.
 on:
-  pull_request:
-    types: [closed]
+  workflow_run:
+    workflows: ["Build"]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       part:
@@ -18,13 +16,23 @@ on:
         default: patch
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: automatic-release-main
+  cancel-in-progress: false
 
 jobs:
   bump:
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (
+        github.event.workflow_run.conclusion == 'success' &&
+        !startsWith(github.event.workflow_run.head_commit.message, 'Bump version to ') &&
+        !startsWith(github.event.workflow_run.head_commit.message, 'chore(release):')
+      )
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
@@ -32,13 +40,25 @@ jobs:
           fetch-depth: 0
           token: ${{ secrets.RELEASE_TOKEN }}
 
+      - name: Check the build is still the latest main commit
+        if: github.event_name == 'workflow_run'
+        env:
+          BUILT_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          current=$(git rev-parse HEAD)
+          if [ "$current" != "$BUILT_SHA" ]; then
+            echo "A newer commit is already on main; skipping this stale build."
+            exit 0
+          fi
+
       - name: Raise the version
         env:
           PART: ${{ github.event_name == 'workflow_dispatch' && inputs.part || 'patch' }}
         run: |
+          set -euo pipefail
           file=app/build.gradle.kts
-          code=$(sed -n 's/^ *versionCode = \([0-9]*\)$/\1/p' "$file")
-          name=$(sed -n 's/^ *versionName = "\(.*\)"$/\1/p' "$file")
+          code=$(sed -n 's/^ *versionCode = \\([0-9]*\\)$/\\1/p' "$file")
+          name=$(sed -n 's/^ *versionName = "\\(.*\\)"$/\\1/p' "$file")
           if [ -z "$code" ] || [ -z "$name" ]; then
             echo "::error::could not read versionCode or versionName from $file"
             exit 1
@@ -48,21 +68,37 @@ jobs:
           case "$PART" in
             major) major=$((major + 1)); minor=0; patch=0 ;;
             minor) minor=$((minor + 1)); patch=0 ;;
-            *)     patch=$((patch + 1)) ;;
+            patch) patch=$((patch + 1)) ;;
+            *) echo "::error::Unknown version part: $PART"; exit 1 ;;
           esac
           new_name="$major.$minor.$patch"
           new_code=$((code + 1))
 
-          sed -i "s/^\( *\)versionCode = [0-9]*$/\1versionCode = $new_code/" "$file"
-          sed -i "s/^\( *\)versionName = \".*\"$/\1versionName = \"$new_name\"/" "$file"
+          # Never reuse an existing tag, even if the Gradle version was edited manually.
+          latest=$(git tag --list 'v[0-9]*' | sort -V | tail -n 1)
+          if [ -n "$latest" ]; then
+            latest_version="${latest#v}"
+            if [ "$(printf '%s\\n%s\\n' "$new_name" "$latest_version" | sort -V | tail -n 1)" = "$latest_version" ]; then
+              IFS=. read -r major minor patch <<< "$latest_version"
+              patch=$((patch + 1))
+              new_name="$major.$minor.$patch"
+              new_code=$((code + 1))
+            fi
+          fi
+
+          sed -i "s/^\\( *\\)versionCode = [0-9]*$/\\1versionCode = $new_code/" "$file"
+          sed -i "s/^\\( *\\)versionName = \".*\"$/\\1versionName = \"$new_name\"/" "$file"
 
           echo "NEW_NAME=$new_name" >> "$GITHUB_ENV"
           echo "Version $name ($code) -> $new_name ($new_code)"
 
-      - name: Commit, tag, push
+      - name: Commit, tag, and push to trigger Release
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
         run: |
-          git config user.name "flixmode-release"
-          git config user.email "release@users.noreply.github.com"
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add app/build.gradle.kts
           git commit -m "Bump version to $NEW_NAME"
           git tag "v$NEW_NAME"
