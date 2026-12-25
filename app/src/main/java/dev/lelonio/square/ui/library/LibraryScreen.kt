@@ -274,16 +274,24 @@ fun LibraryScreen(
                     blendRepository.observeBlend(
                         blendId = blendId,
                         onChange = { document ->
-                            val names = (document?.get("members") as? List<*>).orEmpty()
-                                .mapNotNull { member ->
-                                    (member as? Map<*, *>)?.get("displayName")?.toString()
-                                        ?.takeIf { it.isNotBlank() }
-                                }.distinct()
-                            blendMembers = if (names.isEmpty()) blendMembers - blendId
-                                else blendMembers + (blendId to names)
-                            val cover = document?.get("coverUrl")?.toString()?.takeIf { it.isNotBlank() }
-                            blendCovers = if (cover == null) blendCovers - blendId
-                                else blendCovers + (blendId to cover)
+                            if (document == null) {
+                                // A Blend deleted by the other member must disappear
+                                // from this library shelf as well as the Blend panel.
+                                blendEntries = blendEntries.filterNot { it.first == blendId }
+                                blendMembers = blendMembers - blendId
+                                blendCovers = blendCovers - blendId
+                            } else {
+                                val names = (document["members"] as? List<*>).orEmpty()
+                                    .mapNotNull { member ->
+                                        (member as? Map<*, *>)?.get("displayName")?.toString()
+                                            ?.takeIf { it.isNotBlank() }
+                                    }.distinct()
+                                blendMembers = if (names.isEmpty()) blendMembers - blendId
+                                    else blendMembers + (blendId to names)
+                                val cover = document["coverUrl"]?.toString()?.takeIf { it.isNotBlank() }
+                                blendCovers = if (cover == null) blendCovers - blendId
+                                    else blendCovers + (blendId to cover)
+                            }
                         },
                         onError = { android.util.Log.w("LibraryScreen", "Could not load Blend members", it) },
                     )
