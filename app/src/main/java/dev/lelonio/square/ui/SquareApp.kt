@@ -604,21 +604,21 @@ fun SquareApp(
                         )
                     }
                 }
-                kotlinx.coroutines.delay(500)
+                kotlinx.coroutines.delay(300)
             }
         } else {
             dev.lelonio.square.playback.nearby.NearbyPlaybackSync.messages.collect { message ->
                 if (message.optString("type") != "snapshot") return@collect
-                // Use this device's monotonic clock from the moment the snapshot
-                // is received. Comparing wall clocks across two Android devices
-                // can bake clock skew into every target position.
-                val receivedAt = android.os.SystemClock.elapsedRealtime()
+                // Estimate snapshot transit age from the leader timestamp. The
+                // previous receipt-time calculation was effectively always zero,
+                // so every follower snapshot arrived already behind by its network
+                // transit time. Clamp outliers to avoid clock skew causing a jump.
                 val uri = message.optString("uri").takeIf { it.isNotBlank() } ?: return@collect
                 val playing = message.optBoolean("playing", false)
                 val base = message.optLong("positionMs", 0L)
-                val target = base + if (playing) {
-                    (android.os.SystemClock.elapsedRealtime() - receivedAt).coerceIn(0L, 1500L)
-                } else 0L
+                val sentAt = message.optLong("sentAt", System.currentTimeMillis())
+                val transitAge = (System.currentTimeMillis() - sentAt).coerceIn(0L, 1_000L)
+                val target = base + if (playing) transitAge else 0L
                 if (local.mediaId != uri) {
                     // Snapshots arrive repeatedly while a new media item is preparing.
                     // Load a URI once instead of restarting the same track every 300 ms.
@@ -647,8 +647,8 @@ fun SquareApp(
                     if (
                         followerPlayer != null &&
                         followerPlayer.playbackState == Player.STATE_READY &&
-                        drift > 350L &&
-                        now - nearbyLastCorrectionAt.value >= 1_500L
+                        drift > 250L &&
+                        now - nearbyLastCorrectionAt.value >= 750L
                     ) {
                         val safeTarget = if (followerPlayer.duration > 0) {
                             target.coerceIn(0L, followerPlayer.duration)
