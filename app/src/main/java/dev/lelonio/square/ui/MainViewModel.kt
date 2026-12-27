@@ -3631,7 +3631,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 .build()
             container.sharedHttpClient.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) return@use null
-                val json = response.body?.string()?.let(org.json.JSONObject::new) ?: return@use null
+                val body = response.body?.string() ?: return@use null
+                val json = org.json.JSONObject(body)
                 val title = json.optString("title").trim()
                 val artist = json.optString("author_name").trim()
                 if (title.isBlank()) null else title to artist
