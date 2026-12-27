@@ -143,6 +143,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val name: String = "",
         val artworkUrl: String? = null,
         val tracks: List<CatalogTrack> = emptyList(),
+        /** Maps the active catalogue URI back to the canonical URI stored in Firestore. */
+        val blendSourceUris: Map<String, String> = emptyMap(),
         val loading: Boolean = false,
         /**
          * More of the list is still being resolved.
@@ -4808,14 +4810,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         album = string(R.string.album),
                         playlist = string(R.string.playlist),
                     )
-                    val resolved = sharedTracks.mapNotNull { shared ->
+                    val resolvedPairs = sharedTracks.mapNotNull { shared ->
                         val sourceTrack = CatalogTrack(
                             uri = shared.uri,
                             name = shared.name,
                             artist = shared.artist,
                             artworkUrl = shared.artworkUrl,
                         )
-                        if (backend.owns(shared.uri)) {
+                        val resolvedTrack = if (backend.owns(shared.uri)) {
                             sourceTrack
                         } else {
                             val cacheKey = "${backend.id}:${shared.uri}"
@@ -4830,10 +4832,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                                 }
                             }.getOrNull()?.also { resolvedBlendTracks[cacheKey] = it }
                         }
+                        resolvedTrack?.let { shared.uri to it }
+                    }
+                    // Two source catalogues can resolve to the same active track.
+                    // Keep one row, but retain the canonical Firestore URI so
+                    // removing it works even when the two members use different services.
+                    val distinctPairs = resolvedPairs.distinctBy { it.second.uri }
+                    val resolved = distinctPairs.map { it.second }
+                    val sourceUris = distinctPairs.associate { (sourceUri, track) ->
+                        track.uri to sourceUri
                     }
                     if (_playlist.value.blendId == blendId) {
                         _playlist.value = _playlist.value.copy(
                             tracks = resolved,
+                            blendSourceUris = sourceUris,
                             loading = false,
                             loadingMore = false,
                             error = if (sharedTracks.isNotEmpty() && resolved.isEmpty()) {
@@ -5588,17 +5600,22 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val current = _playlist.value
         val uri = current.uri ?: return
         current.blendId?.let { blendId ->
-            val before = current.tracks
-            _playlist.value = current.copy(tracks = before.filterNot { it.uri == track.uri })
+            val canonicalUri = current.blendSourceUris[track.uri] ?: track.uri
+            _playlist.value = current.copy(
+                tracks = current.tracks.filterNot { it.uri == track.uri },
+                blendSourceUris = current.blendSourceUris - track.uri,
+            )
             viewModelScope.launch {
-                runCatching { blendRepository.removeTrack(blendId, track.uri) }
+                runCatching { blendRepository.removeTrack(blendId, canonicalUri) }
                     .onFailure { failure ->
                         android.util.Log.e(TAG, "remove track from Blend failed: ${chain(failure)}", failure)
                         if (_playlist.value.blendId == blendId) {
-                            _playlist.value = _playlist.value.copy(tracks = before)
                             _playlist.value = _playlist.value.copy(
                                 error = failure.message ?: "Şarkı Blend listesinden silinemedi.",
                             )
+                            // Re-read the canonical Firestore list rather than
+                            // restoring a stale snapshot over concurrent additions.
+                            observeBlendPage(blendId)
                         }
                     }
             }
