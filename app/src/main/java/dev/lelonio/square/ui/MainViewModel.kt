@@ -4818,10 +4818,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                             artworkUrl = shared.artworkUrl,
                             durationMs = shared.durationMs,
                         )
-                        val resolvedTrack = if (backend.owns(shared.uri)) {
-                            sourceTrack
+                        val cacheKey = "${backend.id}:${shared.uri}"
+                        val needsLookup = !backend.owns(shared.uri) || shared.durationMs <= 0L
+                        val lookedUp = if (!needsLookup) {
+                            null
                         } else {
-                            val cacheKey = "${backend.id}:${shared.uri}"
                             resolvedBlendTracks[cacheKey] ?: runCatching {
                                 val query = listOf(shared.name, shared.artist)
                                     .filter(String::isNotBlank)
@@ -4829,11 +4830,36 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                                 if (query.isBlank()) null
                                 else {
                                     val results = backend.search(query, labels)
-                                    dev.lelonio.square.data.BlendTrackMatcher.match(sourceTrack, results.tracks)
+                                    results.tracks.firstOrNull { it.uri == shared.uri }
+                                        ?: dev.lelonio.square.data.BlendTrackMatcher.match(sourceTrack, results.tracks)
                                 }
                             }.getOrNull()?.also { resolvedBlendTracks[cacheKey] = it }
                         }
+                        val resolvedTrack = if (backend.owns(shared.uri)) {
+                            if (shared.durationMs > 0L) sourceTrack
+                            else sourceTrack.copy(durationMs = lookedUp?.durationMs ?: 0L)
+                        } else {
+                            lookedUp
+                        }
                         resolvedTrack?.let { shared.uri to it }
+                    }
+                    // Backfill old shared documents while preserving their
+                    // canonical URIs. The listener will then receive the
+                    // duration on subsequent snapshots, including offline.
+                    val knownDurations = resolvedPairs.mapNotNull { (sourceUri, resolved) ->
+                        val stored = sharedTracks.firstOrNull { it.uri == sourceUri }
+                        if ((stored?.durationMs ?: 0L) <= 0L && resolved.durationMs > 0L) {
+                            sourceUri to resolved.durationMs
+                        } else null
+                    }.toMap()
+                    if (knownDurations.isNotEmpty()) {
+                        viewModelScope.launch {
+                            runCatching {
+                                blendRepository.updateTrackDurations(blendId, knownDurations)
+                            }.onFailure {
+                                android.util.Log.w(TAG, "Blend duration backfill failed: ${chain(it)}", it)
+                            }
+                        }
                     }
                     // Keep canonical Firestore URIs alongside the rows resolved
                     // into the active catalogue, so cross-service removal works.

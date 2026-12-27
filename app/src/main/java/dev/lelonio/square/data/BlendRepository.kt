@@ -258,6 +258,23 @@ class BlendRepository(
         }.awaitResult()
     }
 
+    /** Backfills durations for Blend entries created before duration metadata existed. */
+    suspend fun updateTrackDurations(blendId: String, durations: Map<String, Long>) {
+        ensureIdentity()
+        val blendRef = db.collection("blends").document(blendId)
+        durations.filterValues { it > 0L }.entries.chunked(400).forEach { chunk ->
+            val batch = db.batch()
+            chunk.forEach { (uri, durationMs) ->
+                batch.update(
+                    blendRef.collection("tracks").document(trackDocumentId(uri)),
+                    "durationMs",
+                    durationMs,
+                )
+            }
+            batch.commit().awaitResult()
+        }
+    }
+
     private fun historyData(
         action: String,
         uri: String,
