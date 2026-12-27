@@ -4816,6 +4816,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                             name = shared.name,
                             artist = shared.artist,
                             artworkUrl = shared.artworkUrl,
+                            durationMs = shared.durationMs,
                         )
                         val resolvedTrack = if (backend.owns(shared.uri)) {
                             sourceTrack

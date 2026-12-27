@@ -30,6 +30,18 @@ class BlendRepository(
     data class SharedTrack(
         val id: String, val uri: String, val name: String, val artist: String,
         val artworkUrl: String?, val addedBy: String, val addedAt: Long,
+        val durationMs: Long = 0L,
+    )
+
+    data class HistoryEvent(
+        val id: String,
+        val action: String,
+        val uri: String,
+        val name: String,
+        val artist: String,
+        val durationMs: Long,
+        val actorUid: String,
+        val createdAt: Long,
     )
 
     suspend fun ensureIdentity(): String {
@@ -143,11 +155,15 @@ class BlendRepository(
         // Firestore does not cascade deletes into subcollections. Remove the
         // shared tracks and every member's library shortcut before deleting
         // the parent document, otherwise the other member keeps a dead tile.
-        val tracks = blendRef.collection("tracks").get().awaitResult().documents
-        tracks.chunked(400).forEach { chunk ->
-            val batch = db.batch()
-            chunk.forEach { batch.delete(it.reference) }
-            batch.commit().awaitResult()
+        // Firestore does not cascade deletes into subcollections. Remove the
+        // recorded Blend history as well as the live track list.
+        for (collection in listOf("tracks", "history")) {
+            val documents = blendRef.collection(collection).get().awaitResult().documents
+            documents.chunked(400).forEach { chunk ->
+                val batch = db.batch()
+                chunk.forEach { batch.delete(it.reference) }
+                batch.commit().awaitResult()
+            }
         }
 
         memberUids.chunked(400).forEach { chunk ->
@@ -185,21 +201,119 @@ class BlendRepository(
     suspend fun addTrack(blendId: String, track: CatalogTrack): String {
         val uid = ensureIdentity()
         val id = trackDocumentId(track.uri)
-        // A deterministic document ID makes adding the same song from either
-        // member idempotent: one URI can exist only once in the shared list.
-        db.collection("blends").document(blendId).collection("tracks").document(id).set(mapOf(
-            "uri" to track.uri, "name" to track.name, "artist" to track.artist,
-            "artworkUrl" to track.artworkUrl, "addedBy" to uid,
-            "addedAt" to FieldValue.serverTimestamp(),
-        ), SetOptions.merge()).awaitResult()
+        val blendRef = db.collection("blends").document(blendId)
+        val trackRef = blendRef.collection("tracks").document(id)
+        val historyRef = blendRef.collection("history").document()
+
+        // The live list stays de-duplicated. Only a new entry produces a
+        // history event, so tapping an existing song again cannot inflate stats.
+        db.runTransaction { transaction ->
+            val existing = transaction.get(trackRef)
+            if (existing.exists()) {
+                transaction.update(trackRef, mapOf(
+                    "name" to track.name,
+                    "artist" to track.artist,
+                    "artworkUrl" to track.artworkUrl,
+                    "durationMs" to track.durationMs,
+                ))
+            } else {
+                transaction.set(trackRef, mapOf(
+                    "uri" to track.uri, "name" to track.name, "artist" to track.artist,
+                    "artworkUrl" to track.artworkUrl, "durationMs" to track.durationMs,
+                    "addedBy" to uid, "addedAt" to FieldValue.serverTimestamp(),
+                ))
+                transaction.set(historyRef, historyData(
+                    "added", track.uri, track.name, track.artist,
+                    track.artworkUrl, track.durationMs, uid,
+                ))
+            }
+            id
+        }.awaitResult()
         return id
     }
 
     suspend fun removeTrack(blendId: String, trackUri: String) {
-        ensureIdentity()
+        val uid = ensureIdentity()
         val id = trackDocumentId(trackUri)
-        db.collection("blends").document(blendId).collection("tracks")
-            .document(id).delete().awaitResult()
+        val blendRef = db.collection("blends").document(blendId)
+        val trackRef = blendRef.collection("tracks").document(id)
+        val historyRef = blendRef.collection("history").document()
+
+        // The removal and its history record commit together.
+        db.runTransaction { transaction ->
+            val existing = transaction.get(trackRef)
+            if (existing.exists()) {
+                transaction.delete(trackRef)
+                transaction.set(historyRef, historyData(
+                    "removed",
+                    trackUri,
+                    existing.getString("name").orEmpty(),
+                    existing.getString("artist").orEmpty(),
+                    existing.getString("artworkUrl"),
+                    existing.getLong("durationMs") ?: 0L,
+                    uid,
+                ))
+            }
+            true
+        }.awaitResult()
+    }
+
+    private fun historyData(
+        action: String,
+        uri: String,
+        name: String,
+        artist: String,
+        artworkUrl: String?,
+        durationMs: Long,
+        actorUid: String,
+    ): Map<String, Any?> = mapOf(
+        "action" to action,
+        "uri" to uri,
+        "name" to name,
+        "artist" to artist,
+        "artworkUrl" to artworkUrl,
+        "durationMs" to durationMs.coerceAtLeast(0L),
+        "actorUid" to actorUid,
+        "createdAt" to FieldValue.serverTimestamp(),
+    )
+
+    fun observeHistory(
+        blendId: String,
+        year: Int,
+        onChange: (List<HistoryEvent>) -> Unit,
+        onError: (Exception) -> Unit = {},
+    ): ListenerRegistration {
+        fun boundary(value: Int): com.google.firebase.Timestamp {
+            val calendar = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"))
+            calendar.clear()
+            calendar.set(java.util.Calendar.YEAR, value)
+            calendar.set(java.util.Calendar.MONTH, java.util.Calendar.JANUARY)
+            calendar.set(java.util.Calendar.DAY_OF_MONTH, 1)
+            return com.google.firebase.Timestamp(calendar.time)
+        }
+        return db.collection("blends").document(blendId).collection("history")
+            .whereGreaterThanOrEqualTo("createdAt", boundary(year))
+            .whereLessThan("createdAt", boundary(year + 1))
+            .orderBy("createdAt", Query.Direction.ASCENDING)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    onError(error)
+                    return@addSnapshotListener
+                }
+                onChange(snapshot?.documents.orEmpty().mapNotNull { doc ->
+                    val at = doc.getTimestamp("createdAt")?.toDate()?.time ?: return@mapNotNull null
+                    HistoryEvent(
+                        id = doc.id,
+                        action = doc.getString("action").orEmpty(),
+                        uri = doc.getString("uri").orEmpty(),
+                        name = doc.getString("name").orEmpty(),
+                        artist = doc.getString("artist").orEmpty(),
+                        durationMs = doc.getLong("durationMs") ?: 0L,
+                        actorUid = doc.getString("actorUid").orEmpty(),
+                        createdAt = at,
+                    )
+                })
+            }
     }
 
     private fun trackDocumentId(uri: String): String =
@@ -237,6 +351,7 @@ class BlendRepository(
                     artist = doc.getString("artist").orEmpty(), artworkUrl = doc.getString("artworkUrl"),
                     addedBy = doc.getString("addedBy").orEmpty(),
                     addedAt = doc.getTimestamp("addedAt")?.toDate()?.time ?: 0L,
+                    durationMs = doc.getLong("durationMs") ?: 0L,
                 )
             }.distinctBy { it.uri })
         }

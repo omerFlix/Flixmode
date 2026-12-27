@@ -874,6 +874,14 @@ fun PlaylistScreen(
                 }
             }
 
+            // A Blend recap is based on actual add/remove events, not guessed
+            // listening minutes or a fabricated play count.
+            state.blendId?.let { blendId ->
+                item(key = "blend-2026-summary", contentType = "blend2026") {
+                    Blend2026SummaryCard(blendId = blendId)
+                }
+            }
+
             // Who they are, a few lines of it and a word to open the rest, on
             // the page rather than behind the "i": the reference leads with it.
             if (isArtist && query.isBlank()) {

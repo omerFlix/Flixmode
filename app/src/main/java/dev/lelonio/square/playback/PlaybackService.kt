@@ -1897,6 +1897,61 @@ class PlaybackService : MediaLibraryService() {
     }
 
     /**
+     * Move previously-heard cache files and rewrite their sidecars before the
+     * native engine starts. The sidecar contains both the AES key and the
+     * absolute audio path; moving only one of them would still leave offline
+     * playback broken.
+     */
+    private fun preparePersistentAudioCache(): java.io.File {
+        val oldRoot = cacheDir.canonicalFile
+        val durableRoot = java.io.File(filesDir, "librespot-audio-cache").canonicalFile
+        if (!durableRoot.exists() && !durableRoot.mkdirs()) {
+            error("Kalıcı ses önbelleği oluşturulamadı.")
+        }
+
+        val heardRoot = java.io.File(container.downloads.root, "heard")
+        if (heardRoot.exists()) {
+            val oldPrefix = oldRoot.path + java.io.File.separator
+            heardRoot.walkTopDown()
+                .filter { it.isFile && it.extension.equals("json", ignoreCase = true) }
+                .forEach { sidecar ->
+                    runCatching {
+                        val metadata = org.json.JSONObject(sidecar.readText())
+                        val rawPath = metadata.optString("cachePath").takeIf { it.isNotBlank() }
+                            ?: return@runCatching
+                        val source = java.io.File(rawPath).canonicalFile
+                        if (!source.path.startsWith(oldPrefix)) return@runCatching
+                        val expectedBytes = metadata.optLong("bytes", -1L)
+                        if (!source.isFile || expectedBytes <= 0L || source.length() != expectedBytes) {
+                            return@runCatching
+                        }
+
+                        val relative = source.path.removePrefix(oldPrefix)
+                        val destination = java.io.File(durableRoot, relative)
+                        destination.parentFile?.mkdirs()
+                        if (!destination.isFile || destination.length() != expectedBytes) {
+                            source.copyTo(destination, overwrite = true)
+                        }
+                        if (destination.length() == expectedBytes) {
+                            metadata.put("cachePath", destination.absolutePath)
+                            val temporary = java.io.File(sidecar.parentFile, sidecar.name + ".tmp")
+                            temporary.writeText(metadata.toString())
+                            if (!temporary.renameTo(sidecar)) {
+                                if (!sidecar.delete() || !temporary.renameTo(sidecar)) {
+                                    temporary.delete()
+                                    error("Önbellek kaydı güncellenemedi: ${sidecar.name}")
+                                }
+                            }
+                        }
+                    }.onFailure {
+                        android.util.Log.w(TAG, "cached audio migration skipped: ${sidecar.name}", it)
+                    }
+                }
+        }
+        return durableRoot
+    }
+
+    /**
      * Authenticates the native session. Runs off the main thread because the
      * access-point handshake is blocking.
      */
@@ -1913,13 +1968,15 @@ class PlaybackService : MediaLibraryService() {
         // Before the engine plays anything. The player asks this store on every
         // load, and setting it later would leave a window in which a downloaded
         // track streamed instead of playing from the phone.
-        withContext(Dispatchers.IO) {
+        val persistentAudioCache = withContext(Dispatchers.IO) {
             container.downloads.load()
+            val durableCache = preparePersistentAudioCache()
             runCatching {
                 NativeBridge.setDownloadRoot(container.downloads.root.absolutePath)
             }.onFailure {
                 android.util.Log.w(TAG, "downloads have no home: $it")
             }
+            durableCache
         }
 
         runCatching {
@@ -1952,7 +2009,10 @@ class PlaybackService : MediaLibraryService() {
                     // system reclaiming cache space, or the next launch loses
                     // catalogue access until the user logs in again.
                     credentialsDir = filesDir.resolve("librespot").absolutePath,
-                    cacheDir = cacheDir.absolutePath,
+                    // Android can reclaim Context.cacheDir at any time. Keep
+                    // the bounded (512 MiB LRU) audio cache in filesDir so a
+                    // complete cached track remains available without internet.
+                    cacheDir = persistentAudioCache.absolutePath,
                     // The app's own language, not the account's. Spotify
                     // localises what it answers with, artwork included: the
                     // generated playlists carry the language in the cover's

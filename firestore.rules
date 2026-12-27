@@ -61,10 +61,27 @@ service cloud.firestore {
 
       match /tracks/{trackId} {
         allow read: if isMember(blendId);
-        allow create, update: if isMember(blendId)
+        allow create: if isMember(blendId)
           && request.resource.data.addedBy == request.auth.uid
-          && request.resource.data.keys().hasOnly(['uri', 'name', 'artist', 'artworkUrl', 'addedBy', 'addedAt']);
+          && request.resource.data.durationMs >= 0
+          && request.resource.data.keys().hasOnly(['uri', 'name', 'artist', 'artworkUrl', 'durationMs', 'addedBy', 'addedAt']);
+        allow update: if isMember(blendId)
+          && request.resource.data.addedBy == resource.data.addedBy
+          && request.resource.data.addedAt == resource.data.addedAt
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'artist', 'artworkUrl', 'durationMs'])
+          && request.resource.data.keys().hasOnly(['uri', 'name', 'artist', 'artworkUrl', 'durationMs', 'addedBy', 'addedAt']);
         allow delete: if isMember(blendId);
+      }
+
+      match /history/{eventId} {
+        allow read: if isMember(blendId);
+        allow create: if isMember(blendId)
+          && request.resource.data.actorUid == request.auth.uid
+          && request.resource.data.action in ['added', 'removed']
+          && request.resource.data.durationMs >= 0
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.keys().hasOnly(['action', 'uri', 'name', 'artist', 'artworkUrl', 'durationMs', 'actorUid', 'createdAt']);
+        allow update, delete: if false;
       }
     }
 

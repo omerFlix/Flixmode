@@ -422,62 +422,54 @@ class DownloadStore(context: Context) {
     }
 
     /** Adds one track to the loose collection of singles. */
-    suspend fun addSingle(track: CatalogTrack) {
+    suspend fun addSingle(track: CatalogTrack) = writeLock.withLock {
+        ensureLoaded()
         val existing = _owners.value[SINGLES].orEmpty()
-        if (existing.contains(track.uri)) return
-        writeLock.withLock {
-            ensureLoaded()
-            val current = _index.value
-            publish(
-                current.copy(
-                    owners = current.owners + (SINGLES to existing + track.uri),
-                    tracks = current.tracks + (track.uri to track),
-                    failures = current.failures - track.uri,
-                ),
-            )
-            save()
-        }
+        if (track.uri in existing) return@withLock
+        val current = _index.value
+        publish(
+            current.copy(
+                owners = current.owners + (SINGLES to existing + track.uri),
+                tracks = current.tracks + (track.uri to track),
+                failures = current.failures - track.uri,
+            ),
+        )
+        save()
     }
 
-    suspend fun removeSingle(trackUri: String) {
+    suspend fun removeSingle(trackUri: String) = writeLock.withLock {
+        ensureLoaded()
         val existing = _owners.value[SINGLES].orEmpty()
-        if (!existing.contains(trackUri)) return
-        writeLock.withLock {
-            ensureLoaded()
-            val current = _index.value
-            publish(current.copy(owners = current.owners + (SINGLES to existing - trackUri)))
-            save()
-        }
+        if (trackUri !in existing) return@withLock
+        val current = _index.value
+        publish(current.copy(owners = current.owners + (SINGLES to existing - trackUri)))
+        save()
     }
 
     /** Adds one track to the automatic download of liked songs. */
-    suspend fun addLiked(track: CatalogTrack) {
+    suspend fun addLiked(track: CatalogTrack) = writeLock.withLock {
+        ensureLoaded()
         val existing = _owners.value[LIKED].orEmpty()
-        if (existing.contains(track.uri)) return
-        writeLock.withLock {
-            ensureLoaded()
-            val current = _index.value
-            publish(
-                current.copy(
-                    owners = current.owners + (LIKED to existing + track.uri),
-                    tracks = current.tracks + (track.uri to track),
-                    failures = current.failures - track.uri,
-                ),
-            )
-            save()
-        }
+        if (track.uri in existing) return@withLock
+        val current = _index.value
+        publish(
+            current.copy(
+                owners = current.owners + (LIKED to existing + track.uri),
+                tracks = current.tracks + (track.uri to track),
+                failures = current.failures - track.uri,
+            ),
+        )
+        save()
     }
 
     /** Removes one track from the automatic download of liked songs. */
-    suspend fun removeLiked(trackUri: String) {
+    suspend fun removeLiked(trackUri: String) = writeLock.withLock {
+        ensureLoaded()
         val existing = _owners.value[LIKED].orEmpty()
-        if (!existing.contains(trackUri)) return
-        writeLock.withLock {
-            ensureLoaded()
-            val current = _index.value
-            publish(current.copy(owners = current.owners + (LIKED to existing - trackUri)))
-            save()
-        }
+        if (trackUri !in existing) return@withLock
+        val current = _index.value
+        publish(current.copy(owners = current.owners + (LIKED to existing - trackUri)))
+        save()
     }
 
     /**
@@ -645,20 +637,36 @@ class DownloadStore(context: Context) {
      * queue running flat out. Progress ticks, which arrive several times a
      * second, never reach this — they live only in [progress].
      */
-    private fun save() {
+    /**
+     * Persists the current index before the mutation lock is released.
+     *
+     * The former fire-and-forget write let concurrent download completions
+     * persist snapshots out of order: an older snapshot could land last and
+     * make finished downloads vanish from the next launch. Callers hold
+     * [writeLock], so the snapshot and its replacement are serialized.
+     */
+    private suspend fun save() = withContext(Dispatchers.IO) {
+        root.mkdirs()
         val snapshot = _index.value
-        scope.launch {
-            loadLock.withLock {
-                runCatching {
-                    root.mkdirs()
-                    val tmp = File(root, "$INDEX_NAME.tmp")
-                    tmp.writeText(json.encodeToString(Index.serializer(), snapshot))
-                    if (!tmp.renameTo(indexFile)) {
-                        indexFile.delete()
-                        tmp.renameTo(indexFile)
-                    }
-                }
+        val tmp = File(root, "$INDEX_NAME.tmp")
+        tmp.writeText(json.encodeToString(Index.serializer(), snapshot))
+        if (!tmp.renameTo(indexFile)) {
+            val backup = File(root, "$INDEX_NAME.bak")
+            if (backup.exists() && !backup.delete()) {
+                tmp.delete()
+                error("İndirme listesi yedeği temizlenemedi.")
             }
+            val hadIndex = indexFile.exists()
+            if (hadIndex && !indexFile.renameTo(backup)) {
+                tmp.delete()
+                error("İndirme listesi güvenli şekilde güncellenemedi.")
+            }
+            if (!tmp.renameTo(indexFile)) {
+                if (hadIndex) backup.renameTo(indexFile)
+                tmp.delete()
+                error("İndirme listesi diske yazılamadı.")
+            }
+            backup.delete()
         }
     }
 
