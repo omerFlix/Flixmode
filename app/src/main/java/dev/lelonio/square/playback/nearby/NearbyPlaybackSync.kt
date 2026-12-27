@@ -39,6 +39,7 @@ object NearbyPlaybackSync {
     @Volatile private var client: ConnectionsClient? = null
     @Volatile private var localName: String = "Flixmode"
     private val peers = ConcurrentHashMap<String, Peer>()
+    private val pendingPeers = ConcurrentHashMap<String, Peer>()
     private val pendingEndpoints = ConcurrentHashMap.newKeySet<String>()
     private val mainHandler = Handler(Looper.getMainLooper())
     @Volatile private var activeMode: String? = null
@@ -55,7 +56,7 @@ object NearbyPlaybackSync {
 
     private val lifecycle = object : ConnectionLifecycleCallback() {
         override fun onConnectionInitiated(endpointId: String, info: ConnectionInfo) {
-            peers[endpointId] = Peer(endpointId, info.endpointName.ifBlank { "Flixmode cihazı" })
+            pendingPeers[endpointId] = Peer(endpointId, info.endpointName.ifBlank { "Flixmode cihazı" })
             publish()
             val c = client ?: return
             if (!pendingEndpoints.add(endpointId)) return
@@ -66,12 +67,19 @@ object NearbyPlaybackSync {
         override fun onConnectionResult(endpointId: String, result: ConnectionResolution) {
             pendingEndpoints.remove(endpointId)
             if (result.status.isSuccess) {
+                // A requested/accepted connection is not connected until both
+                // sides report success. Keep it out of the send list and UI until now.
+                val peer = pendingPeers.remove(endpointId)
+                    ?: peers[endpointId]
+                    ?: Peer(endpointId, "Flixmode cihazı")
+                peers[endpointId] = peer
                 // Stop discovery/advertising after a stable connection. The
                 // established endpoint remains alive and can exchange payloads.
                 client?.stopDiscovery()
                 client?.stopAdvertising()
                 publish()
             } else {
+                pendingPeers.remove(endpointId)
                 peers.remove(endpointId)
                 publish(result.status.statusMessage)
                 scheduleReconnect()
@@ -80,6 +88,7 @@ object NearbyPlaybackSync {
 
         override fun onDisconnected(endpointId: String) {
             peers.remove(endpointId)
+            pendingPeers.remove(endpointId)
             pendingEndpoints.remove(endpointId)
             publish()
             scheduleReconnect()
@@ -165,6 +174,7 @@ object NearbyPlaybackSync {
             runCatching { c.stopAllEndpoints() }
         }
         peers.clear()
+        pendingPeers.clear()
         pendingEndpoints.clear()
         activeMode = null
         activeContext = null
@@ -176,7 +186,7 @@ object NearbyPlaybackSync {
         if (activeMode == null || activeContext == null) return
         val generation = reconnectGeneration
         mainHandler.postDelayed({
-            if (generation != reconnectGeneration || peers.isNotEmpty()) return@postDelayed
+            if (generation != reconnectGeneration || peers.isNotEmpty() || pendingPeers.isNotEmpty()) return@postDelayed
             val context = activeContext ?: return@postDelayed
             val mode = activeMode
             // A disconnected nearby endpoint is not a reason to leave the
@@ -201,7 +211,11 @@ object NearbyPlaybackSync {
             // role remains stable for the whole connected session.
             isLeader = activeMode == "advertise",
             connected = peers.values.sortedBy { it.name },
-            status = if (peers.isEmpty()) "Yakındaki cihaz bağlantısı bekleniyor" else "Cihaza bağlandı",
+            status = when {
+                peers.isNotEmpty() -> "Cihaza bağlandı"
+                pendingPeers.isNotEmpty() -> "Cihaza bağlanıyor"
+                else -> "Yakındaki cihaz bağlantısı bekleniyor"
+            },
             error = error,
         )
     }
