@@ -1,10 +1,8 @@
 name: Automatic release
 
+# 3.0 development builds are tested on every push, but are not published.
+# The release is started manually after the complete 3.0 device-test checklist.
 on:
-  workflow_run:
-    workflows: ["Build"]
-    types: [completed]
-    branches: [main]
   workflow_dispatch:
     inputs:
       part:
@@ -22,13 +20,6 @@ concurrency:
 
 jobs:
   bump:
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (
-        github.event.workflow_run.conclusion == 'success' &&
-        !startsWith(github.event.workflow_run.head_commit.message, 'Bump version to ') &&
-        !startsWith(github.event.workflow_run.head_commit.message, 'chore(release):')
-      )
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -38,21 +29,9 @@ jobs:
           fetch-depth: 0
           token: ${{ secrets.RELEASE_TOKEN }}
 
-      - name: Check build freshness
-        id: freshness
-        if: github.event_name == 'workflow_run'
-        env:
-          BUILT_SHA: ${{ github.event.workflow_run.head_sha }}
-        run: |
-          if [ "$(git rev-parse HEAD)" != "$BUILT_SHA" ]; then
-            echo "A newer commit is already on main; skipping this build."
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-          fi
-
       - name: Raise the version
-        if: steps.freshness.outputs.skip != 'true'
         env:
-          PART: ${{ github.event_name == 'workflow_dispatch' && inputs.part || 'patch' }}
+          PART: ${{ inputs.part || 'patch' }}
         run: |
           set -euo pipefail
           file=app/build.gradle.kts
@@ -106,7 +85,6 @@ jobs:
           echo "Version $name ($code) -> $new_name ($new_code)"
 
       - name: Commit, tag, and push to trigger Release
-        if: steps.freshness.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
         run: |
