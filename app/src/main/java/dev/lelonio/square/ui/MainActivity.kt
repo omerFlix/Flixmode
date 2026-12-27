@@ -305,7 +305,7 @@ class MainActivity : ComponentActivity() {
             // Spotify's Android share sheet sends the link as EXTRA_TEXT,
             // sometimes alongside a title or a short message. Extract only the
             // URL/URI and pass it through the same strict parser as VIEW links.
-            val sharedLink = Regex("""(?:https?://[^\\s]+|spotify:[^\\s]+)""")
+            val sharedLink = Regex("""(?:https?://\S+|spotify:\S+)""")
                 .find(sharedText)
                 ?.value
                 ?.trimEnd('.', ',', ')', ']', '}', '>')

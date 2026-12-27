@@ -1523,12 +1523,8 @@ fun SquareApp(
     // whole display and nothing else, the way every video app does — and
     // turning back brings the player exactly as it was, since none of this
     // touches what is playing.
-    val screenConfiguration = LocalConfiguration.current
-    val landscape = screenConfiguration.orientation ==
+    val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
         android.content.res.Configuration.ORIENTATION_LANDSCAPE
-    // Treat large phones in landscape and tablets by available dp width, not
-    // by device model: foldables move between these layouts as they unfold.
-    val tabletLayout = screenConfiguration.screenWidthDp >= 600
     // The rotation the video buttons asked for is let go of once there is no
     // video: the app turns with the phone again.
     val rotationContext = androidx.compose.ui.platform.LocalContext.current
@@ -1926,11 +1922,6 @@ fun SquareApp(
                     ) {
                     NavHost(
                         navController,
-                        modifier = if (tabletLayout) {
-                            Modifier.widthIn(max = 1200.dp).fillMaxSize().align(Alignment.Center)
-                        } else {
-                            Modifier.fillMaxSize()
-                        },
                         startDestination = Routes.HOME,
                         // Two different movements, because there are two
                         // different kinds of navigation here. Opening a page is
@@ -2604,13 +2595,7 @@ fun SquareApp(
                         // Sideways, no wider than a phone held upright: a bar
                         // across the whole of a landscape screen is a strip
                         // of glass with the controls lost at its ends.
-                        .then(
-                            when {
-                                tabletLayout -> Modifier.widthIn(max = 1000.dp).fillMaxWidth()
-                                landscape -> Modifier.widthIn(max = 640.dp).fillMaxWidth()
-                                else -> Modifier.fillMaxWidth()
-                            },
-                        )
+                        .then(if (landscape) Modifier.widthIn(max = 640.dp) else Modifier.fillMaxWidth())
                         // The bar is where you type now, so it has to be above
                         // the keyboard: the search field lived on the page until
                         // a moment ago, where the keyboard covering the bottom of
