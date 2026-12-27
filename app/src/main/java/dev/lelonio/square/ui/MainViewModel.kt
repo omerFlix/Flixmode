@@ -144,7 +144,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val artworkUrl: String? = null,
         val tracks: List<CatalogTrack> = emptyList(),
         /** Maps the active catalogue URI back to the canonical URI stored in Firestore. */
-        val blendSourceUris: Map<String, String> = emptyMap(),
+        val blendSourceUris: Map<String, List<String>> = emptyMap(),
         val loading: Boolean = false,
         /**
          * More of the list is still being resolved.
@@ -5595,13 +5595,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val current = _playlist.value
         val uri = current.uri ?: return
         current.blendId?.let { blendId ->
-            val canonicalUri = current.blendSourceUris[track.uri] ?: track.uri
+            val canonicalUris = current.blendSourceUris[track.uri].orEmpty().ifEmpty { listOf(track.uri) }
             _playlist.value = current.copy(
                 tracks = current.tracks.filterNot { it.uri == track.uri },
                 blendSourceUris = current.blendSourceUris - track.uri,
             )
             viewModelScope.launch {
-                runCatching { blendRepository.removeTrack(blendId, canonicalUri) }
+                runCatching { canonicalUris.forEach { blendRepository.removeTrack(blendId, it) } }
                     .onFailure { failure ->
                         android.util.Log.e(TAG, "remove track from Blend failed: ${chain(failure)}", failure)
                         if (_playlist.value.blendId == blendId) {

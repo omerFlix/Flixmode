@@ -62,7 +62,7 @@ object BlendTrackMatcher {
 /** A resolved Blend row and the canonical catalogue URI it came from. */
 data class ResolvedBlendTracks(
     val tracks: List<CatalogTrack>,
-    val sourceUris: Map<String, String>,
+    val sourceUris: Map<String, List<String>>,
 )
 
 /**
@@ -74,10 +74,12 @@ data class ResolvedBlendTracks(
  */
 object BlendTrackResolutionMapper {
     fun map(sourceAndResolved: List<Pair<String, CatalogTrack>>): ResolvedBlendTracks {
-        val unique = sourceAndResolved.distinctBy { it.second.uri }
+        val grouped = sourceAndResolved.groupBy { it.second.uri }
         return ResolvedBlendTracks(
-            tracks = unique.map { it.second },
-            sourceUris = unique.associate { (sourceUri, track) -> track.uri to sourceUri },
+            tracks = grouped.values.map { it.first().second },
+            sourceUris = grouped.mapValues { (_, matches) ->
+                matches.map { it.first }.distinct()
+            },
         )
     }
 }

@@ -29,7 +29,7 @@ class BlendTrackMatcherTest {
         val result = BlendTrackResolutionMapper.map(listOf(sourceUri to resolved))
 
         assertEquals(listOf(resolved), result.tracks)
-        assertEquals(sourceUri, result.sourceUris[resolved.uri])
+        assertEquals(listOf(sourceUri), result.sourceUris[resolved.uri])
     }
 
     @Test
@@ -43,7 +43,7 @@ class BlendTrackMatcherTest {
         )
 
         assertEquals(listOf(resolved), result.tracks)
-        assertEquals(firstSource, result.sourceUris[resolved.uri])
+        assertEquals(listOf(firstSource, secondSource), result.sourceUris[resolved.uri])
     }
 
     @Test
