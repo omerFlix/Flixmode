@@ -22,6 +22,31 @@ class BlendTrackMatcherTest {
     }
 
     @Test
+    fun resolvedTracksKeepTheirCanonicalSourceUris() {
+        val sourceUri = "spotify:track:source"
+        val resolved = track("ytmusic:track:target", "Night Drive", "Nova")
+
+        val result = BlendTrackResolutionMapper.map(listOf(sourceUri to resolved))
+
+        assertEquals(listOf(resolved), result.tracks)
+        assertEquals(sourceUri, result.sourceUris[resolved.uri])
+    }
+
+    @Test
+    fun duplicateResolutionsKeepOneRowAndItsFirstSourceUri() {
+        val firstSource = "spotify:track:first"
+        val secondSource = "ytmusic:track:second"
+        val resolved = track("ytmusic:track:target", "Night Drive", "Nova")
+
+        val result = BlendTrackResolutionMapper.map(
+            listOf(firstSource to resolved, secondSource to resolved),
+        )
+
+        assertEquals(listOf(resolved), result.tracks)
+        assertEquals(firstSource, result.sourceUris[resolved.uri])
+    }
+
+    @Test
     fun rejectsSameTitleByDifferentArtist() {
         val source = track("spotify:track:source", "Stay", "Artist A")
         val wrong = track("ytmusic:track:wrong", "Stay", "Artist B")

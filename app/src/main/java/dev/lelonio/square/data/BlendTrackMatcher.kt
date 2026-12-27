@@ -57,3 +57,27 @@ object BlendTrackMatcher {
 
     private const val MAX_DURATION_DELTA_MS = 20_000L
 }
+
+
+/** A resolved Blend row and the canonical catalogue URI it came from. */
+data class ResolvedBlendTracks(
+    val tracks: List<CatalogTrack>,
+    val sourceUris: Map<String, String>,
+)
+
+/**
+ * Keeps the canonical Firestore URI when a row is mapped into another catalogue.
+ *
+ * Two different source URIs can resolve to the same target track. Keep the first
+ * row only so the shared list does not show duplicates, and keep its source URI
+ * for a later delete operation.
+ */
+object BlendTrackResolutionMapper {
+    fun map(sourceAndResolved: List<Pair<String, CatalogTrack>>): ResolvedBlendTracks {
+        val unique = sourceAndResolved.distinctBy { it.second.uri }
+        return ResolvedBlendTracks(
+            tracks = unique.map { it.second },
+            sourceUris = unique.associate { (sourceUri, track) -> track.uri to sourceUri },
+        )
+    }
+}

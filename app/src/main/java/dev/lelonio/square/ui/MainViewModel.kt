@@ -4834,21 +4834,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         }
                         resolvedTrack?.let { shared.uri to it }
                     }
-                    // Two source catalogues can resolve to the same active track.
-                    // Keep one row, but retain the canonical Firestore URI so
-                    // removing it works even when the two members use different services.
-                    val distinctPairs = resolvedPairs.distinctBy { it.second.uri }
-                    val resolved = distinctPairs.map { it.second }
-                    val sourceUris = distinctPairs.associate { (sourceUri, track) ->
-                        track.uri to sourceUri
-                    }
+                    // Keep canonical Firestore URIs alongside the rows resolved
+                    // into the active catalogue, so cross-service removal works.
+                    val resolution = dev.lelonio.square.data.BlendTrackResolutionMapper.map(resolvedPairs)
                     if (_playlist.value.blendId == blendId) {
                         _playlist.value = _playlist.value.copy(
-                            tracks = resolved,
-                            blendSourceUris = sourceUris,
+                            tracks = resolution.tracks,
+                            blendSourceUris = resolution.sourceUris,
                             loading = false,
                             loadingMore = false,
-                            error = if (sharedTracks.isNotEmpty() && resolved.isEmpty()) {
+                            error = if (sharedTracks.isNotEmpty() && resolution.tracks.isEmpty()) {
                                 "Bu Blend'deki şarkılar seçili müzik servisinde eşleştirilemedi."
                             } else null,
                         )
