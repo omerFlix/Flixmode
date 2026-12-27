@@ -134,14 +134,34 @@ class BlendRepository(
         check(members?.contains(uid) == true) {
             "Bu Blend'i yalnızca üyeleri silebilir."
         }
+        val memberUids = (members ?: emptyList<Any>())
+            .filterIsInstance<String>()
+            .filter(String::isNotBlank)
+            .distinct()
+        check(uid in memberUids) { "Bu Blend'in üye listesi geçersiz." }
+
+        // Firestore does not cascade deletes into subcollections. Remove the
+        // shared tracks and every member's library shortcut before deleting
+        // the parent document, otherwise the other member keeps a dead tile.
         val tracks = blendRef.collection("tracks").get().awaitResult().documents
         tracks.chunked(400).forEach { chunk ->
             val batch = db.batch()
             chunk.forEach { batch.delete(it.reference) }
             batch.commit().awaitResult()
         }
+
+        memberUids.chunked(400).forEach { chunk ->
+            val batch = db.batch()
+            chunk.forEach { memberUid ->
+                batch.delete(
+                    db.collection("users").document(memberUid)
+                        .collection("blends").document(blendId),
+                )
+            }
+            batch.commit().awaitResult()
+        }
+
         blendRef.delete().awaitResult()
-        removeMyBlendReference(blendId)
     }
 
     /** Updates the shared playlist cover using artwork already present in the Blend. */
