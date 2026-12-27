@@ -127,7 +127,8 @@ object Equalizer {
     }
 
     fun setPreamp(key: String, db: Float) = edit(key) {
-        it.copy(preamp = db.coerceIn(-RANGE_DB, RANGE_DB).snapped())
+        // Moving the preamp is an explicit request to hear the EQ chain too.
+        it.copy(preamp = db.coerceIn(-RANGE_DB, RANGE_DB).snapped(), enabled = true)
     }
 
     fun applyPreset(key: String, gains: List<Float>) = edit(key) {
