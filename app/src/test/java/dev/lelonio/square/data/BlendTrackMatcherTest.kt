@@ -33,7 +33,7 @@ class BlendTrackMatcherTest {
     }
 
     @Test
-    fun duplicateResolutionsKeepOneRowAndItsFirstSourceUri() {
+    fun duplicateResolutionsKeepOneRowAndAllSourceUris() {
         val firstSource = "spotify:track:first"
         val secondSource = "ytmusic:track:second"
         val resolved = track("ytmusic:track:target", "Night Drive", "Nova")

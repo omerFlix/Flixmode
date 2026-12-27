@@ -68,9 +68,9 @@ data class ResolvedBlendTracks(
 /**
  * Keeps the canonical Firestore URI when a row is mapped into another catalogue.
  *
- * Two different source URIs can resolve to the same target track. Keep the first
- * row only so the shared list does not show duplicates, and keep its source URI
- * for a later delete operation.
+ * Two different source URIs can resolve to the same target track. Keep one row
+ * so the shared list does not show duplicates, but retain every source URI so
+ * deleting that row removes all of its canonical Firestore entries.
  */
 object BlendTrackResolutionMapper {
     fun map(sourceAndResolved: List<Pair<String, CatalogTrack>>): ResolvedBlendTracks {
