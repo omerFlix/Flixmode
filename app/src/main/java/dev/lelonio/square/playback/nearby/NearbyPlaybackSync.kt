@@ -61,7 +61,13 @@ object NearbyPlaybackSync {
             val c = client ?: return
             if (!pendingEndpoints.add(endpointId)) return
             c.acceptConnection(endpointId, payloadCallback)
-                .addOnFailureListener { fail(it) }
+                .addOnFailureListener { failure ->
+                    pendingEndpoints.remove(endpointId)
+                    pendingPeers.remove(endpointId)
+                    peers.remove(endpointId)
+                    publish(failure.localizedMessage ?: "Cihaza bağlantı kabul edilemedi")
+                    scheduleReconnect()
+                }
         }
 
         override fun onConnectionResult(endpointId: String, result: ConnectionResolution) {

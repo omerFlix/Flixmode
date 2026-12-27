@@ -761,7 +761,9 @@ fun PlayerScreen(
                     title = state.title,
                     modifier = Modifier
                         .fillMaxSize()
-                        .blur(70.dp),
+                        // A large full-window blur is costly on tablets; a
+                        // smaller radius keeps the background soft with less GPU work.
+                        .blur(if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600) 36.dp else 70.dp),
                     corner = 0.dp,
                 )
                 Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)))

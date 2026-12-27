@@ -424,27 +424,30 @@ fun HomeScreen(
                 val showLibrary = showOwn
                 val showForYou = showOwn
                 val filter = current
+                // Full-window offscreen compositing for the decorative fade is
+                // disproportionately expensive on tablets; keep it on phones.
+                val useFadeMask = LocalConfiguration.current.screenWidthDp < 600
 
                 LazyColumn(
                     Modifier
                         .fillMaxSize()
-                        // Fades the first rows out under the header instead of
-                        // cutting them off square. DstIn needs a layer of its
-                        // own, or the mask would erase the page behind the list
-                        // as well.
-                        .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
-                        .drawWithContent {
-                            drawContent()
-                            if (collapse > 0.01f) {
-                                drawRect(
-                                    brush = Brush.verticalGradient(
-                                        0f to Color.Transparent,
-                                        (FADE_FRACTION * collapse) to Color.Black,
-                                    ),
-                                    blendMode = BlendMode.DstIn,
-                                )
-                            }
-                        },
+                        .then(
+                            if (useFadeMask) Modifier
+                                .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+                                .drawWithContent {
+                                    drawContent()
+                                    if (collapse > 0.01f) {
+                                        drawRect(
+                                            brush = Brush.verticalGradient(
+                                                0f to Color.Transparent,
+                                                (FADE_FRACTION * collapse) to Color.Black,
+                                            ),
+                                            blendMode = BlendMode.DstIn,
+                                        )
+                                    }
+                                }
+                            else Modifier,
+                        ),
                     state = listState,
                     // The header already covers the status bar, so only the
                     // bottom inset is left for the list.
@@ -1581,6 +1584,7 @@ private fun YouTubeHome(
                 .coerceIn(0f, 1f)
         }
     }
+    val useFadeMask = LocalConfiguration.current.screenWidthDp < 600
 
     Column(Modifier.fillMaxSize()) {
         YouTubeHeader(
@@ -1598,17 +1602,21 @@ private fun YouTubeHome(
             // the mask needs a layer of its own.
             modifier = Modifier
                 .fillMaxSize()
-                .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
-                .drawWithContent {
-                    drawContent()
-                    drawRect(
-                        brush = Brush.verticalGradient(
-                            0f to Color.Transparent,
-                            FADE_FRACTION to Color.Black,
-                        ),
-                        blendMode = BlendMode.DstIn,
-                    )
-                },
+                .then(
+                    if (useFadeMask) Modifier
+                        .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+                        .drawWithContent {
+                            drawContent()
+                            drawRect(
+                                brush = Brush.verticalGradient(
+                                    0f to Color.Transparent,
+                                    FADE_FRACTION to Color.Black,
+                                ),
+                                blendMode = BlendMode.DstIn,
+                            )
+                        }
+                    else Modifier,
+                ),
             state = listState,
             // The header owns the top of the page; what is left is the room the
             // player bar needs at the bottom.

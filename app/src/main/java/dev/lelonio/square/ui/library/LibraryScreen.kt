@@ -444,7 +444,7 @@ fun LibraryScreen(
                         verticalArrangement = Arrangement.spacedBy(18.dp),
                         modifier = Modifier
                             .fillMaxSize()
-                            .topFade { scrolledAway(gridState.firstVisibleItemIndex, gridState.firstVisibleItemScrollOffset) }
+                            .topFade(enabled = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 600) { scrolledAway(gridState.firstVisibleItemIndex, gridState.firstVisibleItemScrollOffset) }
                             .nestedScroll(listBackdropFreeze.connection)
                             .layerBackdrop(
                                 listBackdrop,
@@ -508,7 +508,7 @@ fun LibraryScreen(
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                         modifier = Modifier
                             .fillMaxSize()
-                            .topFade { scrolledAway(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset) }
+                            .topFade(enabled = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 600) { scrolledAway(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset) }
                             .nestedScroll(listBackdropFreeze.connection)
                             .layerBackdrop(
                                 listBackdrop,
@@ -972,7 +972,10 @@ private fun scrolledAway(index: Int, offset: Int): Float =
  * a mask over its top [FADE_FRACTION], coming in as it scrolls. Read while
  * drawing, so the scroll does not recompose the page.
  */
-private fun Modifier.topFade(amount: () -> Float): Modifier = this
+private fun Modifier.topFade(
+    enabled: Boolean = true,
+    amount: () -> Float,
+): Modifier = if (!enabled) this else this
     .graphicsLayer(compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen)
     .drawWithContent {
         drawContent()
