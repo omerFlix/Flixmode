@@ -313,7 +313,7 @@ class MainActivity : ComponentActivity() {
                 dev.lelonio.square.data.SpotifyLink.parse(android.net.Uri.parse(it))
             }
             if (spotifyUri != null) {
-                link = LinkRequest(spotifyUri, (link?.n ?: 0) + 1)
+                link = LinkRequest(spotifyUri, (link?.n ?: 0) + 1, fromSpotifyShare = true)
             }
             return
         }
@@ -625,6 +625,8 @@ data class LinkRequest(
     val artworkUrl: String? = null,
     /** A playlist of the current source, from the widget, rather than a Spotify link. */
     val fromWidget: Boolean = false,
+    /** A Spotify share to resolve in YouTube Music, never through Spotify sign-in. */
+    val fromSpotifyShare: Boolean = false,
 )
 
 /** Key for the context URI carried in a media item's metadata extras. */

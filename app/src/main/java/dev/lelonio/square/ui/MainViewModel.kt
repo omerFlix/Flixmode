@@ -3610,6 +3610,89 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
+     * Imports a track shared from Spotify into Flixmode's YouTube Music catalogue.
+     *
+     * Spotify is only the source of public track metadata here. This deliberately
+     * does not touch the Spotify session, native catalogue, OAuth flow or Spotify
+     * backend. The matched YouTube Music track is what the player and library get.
+     */
+    suspend fun resolveSpotifyShare(uri: String): CatalogTrack? = withContext(Dispatchers.IO) {
+        val shared = dev.lelonio.square.data.util.SpotifyLinkParser.parse(uri)
+            as? dev.lelonio.square.data.util.SpotifyLink.Track ?: return@withContext null
+
+        val canonicalUrl = "https://open.spotify.com/track/${shared.id}"
+        val requestUrl = "https://open.spotify.com/oembed?url=${android.net.Uri.encode(canonicalUrl)}"
+        val metadata = runCatching {
+            val request = okhttp3.Request.Builder()
+                .url(requestUrl)
+                .header("Accept", "application/json")
+                .header("User-Agent", "Mozilla/5.0 Flixmode")
+                .get()
+                .build()
+            container.sharedHttpClient.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) return@use null
+                val json = response.body?.string()?.let(org.json.JSONObject::new) ?: return@use null
+                val title = json.optString("title").trim()
+                val artist = json.optString("author_name").trim()
+                if (title.isBlank()) null else title to artist
+            }
+        }.getOrNull() ?: return@withContext null
+
+        // Switch the active source before presenting the imported track, so
+        // "Add to playlist" and playback both target YouTube Music.
+        container.preferences.setBackend(BackendId.YOUTUBE_MUSIC)
+
+        val query = listOf(metadata.first, metadata.second)
+            .filter { it.isNotBlank() }
+            .joinToString(" ")
+        val results = runCatching {
+            container.youtubeBackend.search(
+                query,
+                SearchLabels(
+                    artist = string(R.string.artist),
+                    album = string(R.string.album),
+                    playlist = string(R.string.playlist),
+                    podcast = string(R.string.podcast),
+                ),
+            )
+        }.onFailure {
+            android.util.Log.w(TAG, "YouTube Music share match failed: ${describe(it)}")
+        }.getOrNull() ?: return@withContext null
+
+        val expectedTitle = normalizeImportText(metadata.first)
+        val expectedArtist = normalizeImportText(metadata.second)
+        results.tracks
+            .map { track ->
+                val actualTitle = normalizeImportText(track.name)
+                val actualArtist = normalizeImportText(track.artist)
+                val titleScore = importTokenOverlap(expectedTitle, actualTitle)
+                val artistScore = if (expectedArtist.isBlank()) 0.0 else importTokenOverlap(expectedArtist, actualArtist)
+                track to (titleScore * 0.82 + artistScore * 0.18)
+            }
+            .maxByOrNull { it.second }
+            ?.takeIf { (track, score) ->
+                score >= 0.62 && normalizeImportText(track.name).isNotBlank()
+            }
+            ?.first
+    }
+
+    private fun normalizeImportText(value: String): String =
+        value.lowercase(java.util.Locale.ROOT)
+            .replace(Regex("\\([^)]*\\)|\\[[^]]*]"), " ")
+            .replace(Regex("[^\\p{L}\\p{N}]+"), " ")
+            .trim()
+            .replace(Regex("\\s+"), " ")
+
+    private fun importTokenOverlap(expected: String, actual: String): Double {
+        if (expected.isBlank() || actual.isBlank()) return 0.0
+        if (expected == actual) return 1.0
+        val left = expected.split(' ').filter { it.length > 1 }.toSet()
+        val right = actual.split(' ').filter { it.length > 1 }.toSet()
+        if (left.isEmpty() || right.isEmpty()) return 0.0
+        return left.intersect(right).size.toDouble() / left.size.coerceAtLeast(right.size)
+    }
+
+    /**
      * Shows a station that has already been resolved.
      *
      * The radio button asks for the tracks before it does anything else — it

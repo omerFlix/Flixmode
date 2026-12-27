@@ -1758,8 +1758,10 @@ fun SquareApp(
                         if (navController.currentDestination?.route != Routes.PLAYLIST) {
                             navController.navigate(Routes.PLAYLIST) { launchSingleTop = true }
                         }
-                    } else if (uri.startsWith("spotify:track:")) {
-                        sharedTrack = viewModel.resolveTrack(uri)
+                    } else if (link?.fromSpotifyShare == true) {
+                        // A share from Spotify is metadata input only. Resolve its title/artist
+                        // publicly, then find the playable counterpart in YouTube Music.
+                        sharedTrack = viewModel.resolveSpotifyShare(uri)
                     } else {
                         viewModel.openLink(uri)
                         if (navController.currentDestination?.route != Routes.PLAYLIST) {
