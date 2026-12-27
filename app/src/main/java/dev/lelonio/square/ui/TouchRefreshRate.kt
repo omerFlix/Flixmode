@@ -59,7 +59,8 @@ internal class TouchRefreshRate(private val activity: Activity) {
         val fastest = display.supportedModes
             .filter {
                 it.physicalWidth == current.physicalWidth &&
-                    it.physicalHeight == current.physicalHeight
+                    it.physicalHeight == current.physicalHeight &&
+                    it.refreshRate <= MAX_REFRESH_RATE
             }
             .maxByOrNull { it.refreshRate }
             ?: return NO_PREFERENCE
@@ -85,5 +86,6 @@ internal class TouchRefreshRate(private val activity: Activity) {
 
     private companion object {
         const val NO_PREFERENCE = 0
+        const val MAX_REFRESH_RATE = 144f
     }
 }

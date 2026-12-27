@@ -296,7 +296,25 @@ class MainActivity : ComponentActivity() {
         // A Jam link shared to Square ("Share" → Square): the way in that needs
         // no setting changed for Square to open Spotify's links.
         if (intent.action == android.content.Intent.ACTION_SEND) {
-            dev.lelonio.square.data.Jam.tokenIn(intent.getStringExtra(android.content.Intent.EXTRA_TEXT))?.let(::joinJam)
+            val sharedText = intent.getStringExtra(android.content.Intent.EXTRA_TEXT).orEmpty()
+            dev.lelonio.square.data.Jam.tokenIn(sharedText)?.let {
+                joinJam(it)
+                return
+            }
+
+            // Spotify's Android share sheet sends the link as EXTRA_TEXT,
+            // sometimes alongside a title or a short message. Extract only the
+            // URL/URI and pass it through the same strict parser as VIEW links.
+            val sharedLink = Regex("""(?:https?://[^\\s]+|spotify:[^\\s]+)""")
+                .find(sharedText)
+                ?.value
+                ?.trimEnd('.', ',', ')', ']', '}', '>')
+            val spotifyUri = sharedLink?.let {
+                dev.lelonio.square.data.SpotifyLink.parse(android.net.Uri.parse(it))
+            }
+            if (spotifyUri != null) {
+                link = LinkRequest(spotifyUri, (link?.n ?: 0) + 1)
+            }
             return
         }
         if (intent.action != android.content.Intent.ACTION_VIEW) return
