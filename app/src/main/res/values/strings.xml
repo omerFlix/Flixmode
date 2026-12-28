@@ -857,4 +857,9 @@
     <string name="load_queue">Load</string>
     <string name="delete_saved_queue">Delete</string>
 
+
+    <string name="saved_queue_saved">Queue saved in Flixmode</string>
+    <string name="saved_queue_save_failed">Could not save this queue.</string>
+    <string name="queue_name">Queue name</string>
+
 </resources>
