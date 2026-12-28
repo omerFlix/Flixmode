@@ -787,4 +787,9 @@
     <string name="load_queue">Yükle</string>
     <string name="delete_saved_queue">Sil</string>
 
+
+    <string name="saved_queue_saved">Kuyruk Flixmode'a kaydedildi</string>
+    <string name="saved_queue_save_failed">Kuyruk kaydedilemedi.</string>
+    <string name="queue_name">Kuyruk adı</string>
+
 </resources>
