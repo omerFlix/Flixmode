@@ -793,4 +793,5 @@
     <string name="queue_name">Kuyruk adı</string>
 
     <string name="clean_stale_temp_files_failed">Geçici dosyalar temizlenemedi.</string>
+    <string name="restore_backup_action">Geri yükle</string>
 </resources>
