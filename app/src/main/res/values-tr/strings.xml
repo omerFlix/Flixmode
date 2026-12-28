@@ -755,4 +755,36 @@
     <string name="blend_failed">Blend oluşturulamadı. Hesap bağlantılarını ve paylaşılan listeye erişimi kontrol et.</string>
     <string name="blend_invalid_playlist">Geçerli bir Spotify veya YouTube Music çalma listesi bağlantısı gir.</string>
     <string name="blend_requires_spotify">Blend oluşturmak için seçili müzik servisine giriş yapmalısın.</string>
+
+    <string name="flixmode_profile">Flixmode Profili</string>
+    <string name="flixmode_profile_note">Müzik hesaplarından bağımsız kişisel profilin</string>
+    <string name="flixmode_profile_local_note">Flixmode içinde yerel olarak saklanır</string>
+    <string name="edit_flixmode_profile">Profili düzenle</string>
+    <string name="profile_name">Profil adı</string>
+    <string name="profile_name_limit">En fazla 32 karakter</string>
+    <string name="change_profile_photo">Profil fotoğrafı seç</string>
+    <string name="remove_profile_photo">Fotoğrafı kaldır</string>
+    <string name="flixmode_profile_photo_saved">Profil fotoğrafı kaydedildi</string>
+    <string name="flixmode_profile_photo_error">Fotoğraf kaydedilemedi. 5 MB altında başka bir resim seç.</string>
+    <string name="listening_history">Dinleme geçmişi</string>
+    <string name="listening_history_empty">Çalmaya başladığın şarkılar burada görünecek.</string>
+    <string name="flixmode_backup">Flixmode yedeği</string>
+    <string name="flixmode_backup_note">Flixmode profil adını, dinleme geçmişini ve kaydedilmiş kuyrukları yedekler. Müzik hesabı girişleri, token'lar ve çerezler yedeğe eklenmez.</string>
+    <string name="export_backup">Yedeği dışa aktar</string>
+    <string name="import_backup">Yedeği geri yükle</string>
+    <string name="backup_exported">Flixmode yedeği kaydedildi</string>
+    <string name="backup_failed">Yedek oluşturulamadı veya geri yüklenemedi</string>
+    <string name="restore_backup_title">Flixmode verileri geri yüklensin mi?</string>
+    <string name="restore_backup_confirm">Mevcut Flixmode profil adı, dinleme geçmişi ve kaydedilmiş kuyruklar değiştirilecek. Müzik hesabı girişleri etkilenmeyecek.</string>
+    <string name="backup_restored">%1$d öğe geri yüklendi</string>
+    <string name="backup_invalid">Bu yedek geçersiz veya desteklenmiyor.</string>
+    <string name="clean_stale_temp_files">Eski geçici dosyaları temizle</string>
+    <string name="clean_stale_temp_files_done">%1$d dosya silindi · %2$s alan açıldı. İndirilen müziklere dokunulmadı.</string>
+    <string name="saved_queues">Kaydedilmiş kuyruklar</string>
+    <string name="save_current_queue">Kuyruğu kaydet</string>
+    <string name="saved_queue_empty">Henüz kaydedilmiş kuyruk yok.</string>
+    <string name="saved_queue_track_count">%1$d şarkı</string>
+    <string name="load_queue">Yükle</string>
+    <string name="delete_saved_queue">Sil</string>
+
 </resources>
