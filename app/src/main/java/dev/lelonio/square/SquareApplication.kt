@@ -203,6 +203,24 @@ class SquareApplication : Application(), ImageLoaderFactory {
         get() = tokenStore.isLoggedIn ||
             dev.lelonio.square.auth.EngineCredentials.exist(this)
     val recentStore: RecentStore by lazy { RecentStore(this) }
+
+    /** User-editable identity owned by Flixmode, independent of provider login. */
+    val flixmodeProfile: dev.lelonio.square.data.FlixmodeProfileStore by lazy {
+        dev.lelonio.square.data.FlixmodeProfileStore(
+            this,
+            fallbackName = preferences.profile().first.ifBlank { "Flixmode" },
+        )
+    }
+
+    /** Queues saved locally by the listener; never uploaded to a music provider. */
+    val savedQueues: dev.lelonio.square.data.SavedQueueStore by lazy {
+        dev.lelonio.square.data.SavedQueueStore(this)
+    }
+
+    /** Backup contains only Flixmode-owned profile, history and saved queues. */
+    val flixmodeBackup: dev.lelonio.square.data.FlixmodeBackupStore by lazy {
+        dev.lelonio.square.data.FlixmodeBackupStore(this, flixmodeProfile, recentStore, savedQueues)
+    }
     val listeningStore by lazy { dev.lelonio.square.data.ListeningStore(this) }
 
     /** Songs found by searching and then played; see [SearchHistoryStore]. */
