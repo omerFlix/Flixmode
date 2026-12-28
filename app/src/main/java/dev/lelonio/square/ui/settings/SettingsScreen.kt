@@ -324,11 +324,7 @@ fun SettingsScreen(
         if (shown == null) item("pages") {
             SettingsIndex(
                 name = flixmodeProfile.name,
-                note = if (ready != null) {
-                    stringResource(R.string.playlist_count, ready.playlists.size)
-                } else {
-                    stringResource(R.string.flixmode_profile_note)
-                },
+                note = stringResource(R.string.flixmode_profile_local_note),
                 avatarUrl = flixmodeProfile.avatarUri,
             ) { goTo(it) }
         }
