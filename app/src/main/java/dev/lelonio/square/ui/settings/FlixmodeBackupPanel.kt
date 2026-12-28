@@ -117,7 +117,7 @@ internal fun FlixmodeBackupPanel(store: FlixmodeBackupStore) {
                                 }
                         }
                     },
-                ) { Text(stringResource(R.string.restore)) }
+                ) { Text(stringResource(R.string.restore_backup_action)) }
             },
             dismissButton = {
                 TextButton(onClick = { restoreUri = null }) {
