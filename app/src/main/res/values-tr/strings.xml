@@ -769,7 +769,7 @@
     <string name="listening_history">Dinleme geçmişi</string>
     <string name="listening_history_empty">Çalmaya başladığın şarkılar burada görünecek.</string>
     <string name="flixmode_backup">Flixmode yedeği</string>
-    <string name="flixmode_backup_note">Flixmode profil adını, dinleme geçmişini ve kaydedilmiş kuyrukları yedekler. Müzik hesabı girişleri, token'lar ve çerezler yedeğe eklenmez.</string>
+    <string name="flixmode_backup_note">Flixmode profil adını, dinleme geçmişini ve kaydedilmiş kuyrukları yedekler. Müzik hesabı girişleri, token\'lar ve çerezler yedeğe eklenmez.</string>
     <string name="export_backup">Yedeği dışa aktar</string>
     <string name="import_backup">Yedeği geri yükle</string>
     <string name="backup_exported">Flixmode yedeği kaydedildi</string>
