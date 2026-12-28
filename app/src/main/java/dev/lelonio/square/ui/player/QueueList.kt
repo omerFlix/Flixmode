@@ -142,11 +142,17 @@ internal fun QueueList(queue: List<QueueEntry>, actions: QueueActions) {
     // Closed mid-drag, the sheet would otherwise stay unable to close.
     DisposableEffect(Unit) { onDispose { dismissLock.value = false } }
 
-    val listState = rememberLazyListState(
-        initialFirstVisibleItemIndex = if (history.isNotEmpty()) history.size + 1 else 0,
-    )
-    LaunchedEffect(current?.uri, history.size) {
-        listState.scrollToItem(if (history.isNotEmpty()) history.size + 1 else 0)
+    // The saved-queue section now precedes playback history. Keep the
+    // original behavior of opening at "Now playing", not at the saved lists.
+    val savedQueueSectionRows = 1 + if (actions.savedQueues.isEmpty()) 1 else actions.savedQueues.size
+    val queueStartIndex = if (current != null) {
+        savedQueueSectionRows + if (history.isNotEmpty()) history.size + 1 else 0
+    } else {
+        0
+    }
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = queueStartIndex)
+    LaunchedEffect(current?.uri, history.size, actions.savedQueues.size) {
+        listState.scrollToItem(queueStartIndex)
     }
     val reorder = rememberReorderableLazyListState(listState) { from, to ->
         val fromAt = upcoming.indexOfFirst { it.first == from.key }
