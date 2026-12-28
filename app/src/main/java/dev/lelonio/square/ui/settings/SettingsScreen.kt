@@ -634,6 +634,32 @@ fun SettingsScreen(
                         ).show()
                     }
                 }
+                RowDivider()
+                ActionRow(
+                    stringResource(R.string.clean_stale_temp_files),
+                    destructive = false,
+                    icon = PhosphorIcons.Regular.Broom,
+                ) {
+                    scope.launch {
+                        runCatching {
+                            dev.lelonio.square.data.StorageMaintenance.cleanStaleTemporaryFiles(context)
+                        }.onSuccess { result ->
+                            val size = android.text.format.Formatter.formatShortFileSize(context, result.freedBytes)
+                            android.widget.Toast.makeText(
+                                context,
+                                context.getString(R.string.clean_stale_temp_files_done, result.deletedFiles, size),
+                                android.widget.Toast.LENGTH_LONG,
+                            ).show()
+                        }.onFailure {
+                            android.util.Log.w("FlixmodeCleanup", "temporary file cleanup failed", it)
+                            android.widget.Toast.makeText(
+                                context,
+                                context.getString(R.string.clean_stale_temp_files_failed),
+                                android.widget.Toast.LENGTH_SHORT,
+                            ).show()
+                        }
+                    }
+                }
             }
             // Read so the two flags are used; they keep the rows from being
             // pressed twice in a row with nothing to show for it.
