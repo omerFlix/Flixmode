@@ -863,4 +863,5 @@
     <string name="queue_name">Queue name</string>
 
     <string name="clean_stale_temp_files_failed">Temporary files could not be cleaned.</string>
+    <string name="restore_backup_action">Restore</string>
 </resources>
