@@ -488,6 +488,10 @@ fun SquareApp(
     val playlist by viewModel.playlist.collectAsStateWithLifecycle()
     val takenOut by viewModel.takenOut.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val flixmodeApp = remember(context) {
+        context.applicationContext as dev.lelonio.square.SquareApplication
+    }
+    val savedQueues by flixmodeApp.savedQueues.queues.collectAsStateWithLifecycle()
     val nearbyState by dev.lelonio.square.playback.nearby.NearbyPlaybackSync.state.collectAsStateWithLifecycle()
     val nearbyFollower = nearbyState.connected.isNotEmpty() && !nearbyState.isLeader
 
@@ -795,6 +799,72 @@ fun SquareApp(
                 queueUndo = null
             }
         },
+        savedQueues = savedQueues,
+        onSaveQueue = { name ->
+            player?.let { p ->
+                val start = p.currentMediaItemIndex.coerceAtLeast(0)
+                val tracks = (start until p.mediaItemCount).mapNotNull { index ->
+                    val item = p.getMediaItemAt(index)
+                    val metadata = item.mediaMetadata
+                    val uri = item.mediaId.takeIf { it.isNotBlank() }
+                        ?: item.localConfiguration?.uri?.toString().orEmpty()
+                    val title = metadata.title?.toString().orEmpty()
+                    if (uri.isBlank() || title.isBlank()) {
+                        null
+                    } else {
+                        CatalogTrack(
+                            uri = uri,
+                            name = title,
+                            artist = metadata.artist?.toString().orEmpty(),
+                            album = metadata.albumTitle?.toString().orEmpty(),
+                            durationMs = metadata.durationMs ?: 0L,
+                            artworkUrl = metadata.artworkUri?.toString(),
+                        )
+                    }
+                }
+                runCatching { flixmodeApp.savedQueues.save(name, tracks) }
+                    .onSuccess {
+                        android.widget.Toast.makeText(
+                            context,
+                            context.getString(R.string.saved_queue_saved),
+                            android.widget.Toast.LENGTH_SHORT,
+                        ).show()
+                    }
+                    .onFailure {
+                        android.util.Log.w("FlixmodeQueue", "queue could not be saved", it)
+                        android.widget.Toast.makeText(
+                            context,
+                            context.getString(R.string.saved_queue_save_failed),
+                            android.widget.Toast.LENGTH_SHORT,
+                        ).show()
+                    }
+            }
+        },
+        onLoadSavedQueue = { saved ->
+            player?.let { p ->
+                val items = saved.tracks.map { track ->
+                    androidx.media3.common.MediaItem.Builder()
+                        .setMediaId(track.uri)
+                        .setUri(track.uri)
+                        .setMediaMetadata(
+                            androidx.media3.common.MediaMetadata.Builder()
+                                .setTitle(track.name)
+                                .setArtist(track.artist)
+                                .setAlbumTitle(track.album.takeIf { it.isNotBlank() })
+                                .setDurationMs(track.durationMs.takeIf { it > 0L })
+                                .setArtworkUri(track.artworkUrl?.let(android.net.Uri::parse))
+                                .build(),
+                        )
+                        .build()
+                }
+                if (items.isNotEmpty()) {
+                    p.setMediaItems(items)
+                    p.prepare()
+                    p.play()
+                }
+            }
+        },
+        onDeleteSavedQueue = { id -> flixmodeApp.savedQueues.delete(id) },
         editable = remote == null,
     )
     // The playing record's own artwork, asked for once per track and cached.

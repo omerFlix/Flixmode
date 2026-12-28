@@ -12,11 +12,8 @@ import kotlinx.serialization.json.Json
 /**
  * Recently played tracks, kept locally.
  *
- * Spotify does expose listening history, but only through the Web API, whose
- * quota is shared across every user of this client id and is the reason the rest
- * of the app reads from the access point instead. Recording locally gives the
- * same thing for this device without spending that budget — and it is honest
- * data rather than a section filled with something that only looks personal.
+ * Playback transitions record only tracks that actually start. No provider
+ * history API or account credentials are needed.
  */
 class RecentStore(context: Context) {
 
@@ -29,20 +26,28 @@ class RecentStore(context: Context) {
     private val _tracks = MutableStateFlow(load())
     val tracks: StateFlow<List<CatalogTrack>> = _tracks.asStateFlow()
 
-    /**
-     * Records a play, moving it to the front if it is already there.
-     *
-     * De-duplicating by URI keeps a repeated track from filling the whole list,
-     * which is what makes the section useless in practice.
-     */
+    /** Records a play, moving a repeated track to the front. */
     suspend fun record(track: CatalogTrack) = withContext(Dispatchers.IO) {
-        if (track.name.isBlank()) return@withContext
+        if (track.name.isBlank() || track.uri.isBlank()) return@withContext
         val updated = (listOf(track) + _tracks.value.filterNot { it.uri == track.uri })
-            .filter { it.name.isNotBlank() }
+            .filter { it.name.isNotBlank() && it.uri.isNotBlank() }
             .take(LIMIT)
         _tracks.value = updated
         prefs.edit()
             .putString(KEY_TRACKS, json.encodeToString(serializer, updated))
+            .apply()
+    }
+
+    /** Replaces local history with validated entries from a Flixmode backup. */
+    suspend fun replaceFromBackup(tracks: List<CatalogTrack>) = withContext(Dispatchers.IO) {
+        val safe = tracks.asSequence()
+            .filter { it.uri.isNotBlank() && it.name.isNotBlank() }
+            .distinctBy { it.uri }
+            .take(LIMIT)
+            .toList()
+        _tracks.value = safe
+        prefs.edit()
+            .putString(KEY_TRACKS, json.encodeToString(serializer, safe))
             .apply()
     }
 
@@ -55,7 +60,8 @@ class RecentStore(context: Context) {
         val raw = prefs.getString(KEY_TRACKS, null) ?: return emptyList()
         return runCatching { json.decodeFromString(serializer, raw) }
             .getOrDefault(emptyList())
-            .filter { it.name.isNotBlank() }
+            .filter { it.name.isNotBlank() && it.uri.isNotBlank() }
+            .take(LIMIT)
     }
 
     private companion object {

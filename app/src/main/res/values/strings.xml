@@ -825,4 +825,43 @@
     <string name="blend_failed">Could not create the Blend. Check your account connections and access to the shared playlist.</string>
     <string name="blend_invalid_playlist">Enter a valid Spotify or YouTube Music playlist link.</string>
     <string name="blend_requires_spotify">Sign in to the selected music service to create a Blend.</string>
+
+    <string name="flixmode_profile">Flixmode Profile</string>
+    <string name="flixmode_profile_note">Your personal profile, separate from music accounts</string>
+    <string name="flixmode_profile_local_note">Stored locally in Flixmode</string>
+    <string name="edit_flixmode_profile">Edit profile</string>
+    <string name="profile_name">Profile name</string>
+    <string name="profile_name_limit">Up to 32 characters</string>
+    <string name="change_profile_photo">Choose profile photo</string>
+    <string name="remove_profile_photo">Remove photo</string>
+    <string name="flixmode_profile_photo_saved">Profile photo saved</string>
+    <string name="flixmode_profile_photo_error">Could not save this image. Choose another image up to 5 MB.</string>
+    <string name="listening_history">Listening history</string>
+    <string name="listening_history_empty">Songs you start playing will appear here.</string>
+    <string name="flixmode_backup">Flixmode backup</string>
+    <string name="flixmode_backup_note">Backs up your Flixmode profile name, listening history and saved queues. Music account logins, tokens and cookies are not included.</string>
+    <string name="export_backup">Export backup</string>
+    <string name="import_backup">Restore backup</string>
+    <string name="backup_exported">Flixmode backup saved</string>
+    <string name="backup_failed">Could not create or restore the backup</string>
+    <string name="restore_backup_title">Restore Flixmode data?</string>
+    <string name="restore_backup_confirm">This replaces the current Flixmode profile name, listening history and saved queues. Music account logins will not change.</string>
+    <string name="backup_restored">%1$d items restored</string>
+    <string name="backup_invalid">This backup is invalid or not supported.</string>
+    <string name="clean_stale_temp_files">Clean old temporary files</string>
+    <string name="clean_stale_temp_files_done">%1$d files removed · %2$s freed. Music downloads were not touched.</string>
+    <string name="saved_queues">Saved queues</string>
+    <string name="save_current_queue">Save queue</string>
+    <string name="saved_queue_empty">No saved queues yet.</string>
+    <string name="saved_queue_track_count">%1$d tracks</string>
+    <string name="load_queue">Load</string>
+    <string name="delete_saved_queue">Delete</string>
+
+
+    <string name="saved_queue_saved">Queue saved in Flixmode</string>
+    <string name="saved_queue_save_failed">Could not save this queue.</string>
+    <string name="queue_name">Queue name</string>
+
+    <string name="clean_stale_temp_files_failed">Temporary files could not be cleaned.</string>
+    <string name="restore_backup_action">Restore</string>
 </resources>

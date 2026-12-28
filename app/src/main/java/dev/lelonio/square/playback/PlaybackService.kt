@@ -140,6 +140,32 @@ class PlaybackService : MediaLibraryService() {
     private var autoplayInFlight = false
     private var lastAutoplayTrackUri: String? = null
 
+    /**
+     * Wait briefly so a selected-but-never-started item is not counted.
+     * Rechecking the media id prevents a delayed callback from recording the
+     * previous song after the queue has already advanced.
+     */
+    private fun recordStartedTrack(item: androidx.media3.common.MediaItem?) {
+        val uri = item?.mediaId?.takeIf { it.isNotBlank() } ?: return
+        val metadata = item.mediaMetadata
+        val title = metadata.title?.toString().orEmpty().takeIf { it.isNotBlank() } ?: return
+        val track = CatalogTrack(
+            uri = uri,
+            name = title,
+            artist = metadata.artist?.toString().orEmpty(),
+            album = metadata.albumTitle?.toString().orEmpty(),
+            durationMs = metadata.durationMs ?: 0L,
+            artworkUrl = metadata.artworkUri?.toString(),
+        )
+        scope.launch {
+            delay(750)
+            if (player.currentMediaItem?.mediaId == uri && player.isPlaying) {
+                runCatching { container.recentStore.record(track) }
+                    .onFailure { android.util.Log.w(TAG, "recent track write failed: $it") }
+            }
+        }
+    }
+
     private val buttonsListener = object : androidx.media3.common.Player.Listener {
         override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) = redrawButtons()
 
@@ -150,6 +176,7 @@ class PlaybackService : MediaLibraryService() {
             reason: Int,
         ) {
             redrawButtons()
+            recordStartedTrack(mediaItem)
             releaseRepeatOne(mediaItem, reason)
             // A sleep timer set to the end of the track, at the moment the
             // track ends. Not faded: the next one has already started, and

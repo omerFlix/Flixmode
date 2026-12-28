@@ -25,8 +25,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
@@ -58,6 +61,7 @@ import com.adamglin.phosphoricons.regular.Sparkle
 import com.adamglin.phosphoricons.regular.Trash
 import com.adamglin.phosphoricons.regular.X
 import dev.lelonio.square.R
+import dev.lelonio.square.data.SavedQueue
 import dev.lelonio.square.ui.glass.pressable
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
@@ -73,6 +77,11 @@ class QueueActions(
     val onPlayNext: (List<Int>) -> Unit,
     /** Puts back what was last taken out, while that is still possible. */
     val onUndo: (() -> Unit)? = null,
+    /** Locally saved snapshots of queues. */
+    val savedQueues: List<SavedQueue> = emptyList(),
+    val onSaveQueue: (String) -> Unit = {},
+    val onLoadSavedQueue: (SavedQueue) -> Unit = {},
+    val onDeleteSavedQueue: (String) -> Unit = {},
     /**
      * False while another device is playing: its queue is shown, and Spotify
      * does not let it be rearranged from here.
@@ -96,7 +105,10 @@ class QueueActions(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun QueueList(queue: List<QueueEntry>, actions: QueueActions) {
-    if (queue.isEmpty()) {
+    var namingSavedQueue by remember { mutableStateOf(false) }
+    var savedQueueName by remember { mutableStateOf("") }
+
+    if (queue.isEmpty() && actions.savedQueues.isEmpty()) {
         EmptyPanel(stringResource(R.string.queue_empty))
         return
     }
@@ -130,11 +142,17 @@ internal fun QueueList(queue: List<QueueEntry>, actions: QueueActions) {
     // Closed mid-drag, the sheet would otherwise stay unable to close.
     DisposableEffect(Unit) { onDispose { dismissLock.value = false } }
 
-    val listState = rememberLazyListState(
-        initialFirstVisibleItemIndex = if (history.isNotEmpty()) history.size + 1 else 0,
-    )
-    LaunchedEffect(current?.uri, history.size) {
-        listState.scrollToItem(if (history.isNotEmpty()) history.size + 1 else 0)
+    // The saved-queue section now precedes playback history. Keep the
+    // original behavior of opening at "Now playing", not at the saved lists.
+    val savedQueueSectionRows = 1 + if (actions.savedQueues.isEmpty()) 1 else actions.savedQueues.size
+    val queueStartIndex = if (current != null) {
+        savedQueueSectionRows + if (history.isNotEmpty()) history.size + 1 else 0
+    } else {
+        0
+    }
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = queueStartIndex)
+    LaunchedEffect(current?.uri, history.size, actions.savedQueues.size) {
+        listState.scrollToItem(queueStartIndex)
     }
     val reorder = rememberReorderableLazyListState(listState) { from, to ->
         val fromAt = upcoming.indexOfFirst { it.first == from.key }
@@ -153,6 +171,58 @@ internal fun QueueList(queue: List<QueueEntry>, actions: QueueActions) {
 
     Box(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.padding(vertical = 8.dp), state = listState) {
+            item(key = "saved-queues-heading") {
+                Heading(
+                    stringResource(R.string.saved_queues),
+                    action = if (actions.editable && queue.any { !it.played }) {
+                        stringResource(R.string.save_current_queue)
+                    } else null,
+                    onAction = {
+                        savedQueueName = ""
+                        namingSavedQueue = true
+                    },
+                )
+            }
+            if (actions.savedQueues.isEmpty()) {
+                item(key = "saved-queues-empty") {
+                    Text(
+                        stringResource(R.string.saved_queue_empty),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = GlassInkDim,
+                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp),
+                    )
+                }
+            } else {
+                items(actions.savedQueues, key = { "saved:" + it.id }) { saved ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                saved.name,
+                                style = MaterialTheme.typography.bodyMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                stringResource(R.string.saved_queue_track_count, saved.tracks.size),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = GlassInkDim,
+                            )
+                        }
+                        TextButton(
+                            enabled = actions.editable,
+                            onClick = { actions.onLoadSavedQueue(saved) },
+                        ) { Text(stringResource(R.string.load_queue)) }
+                        TextButton(
+                            enabled = actions.editable,
+                            onClick = { actions.onDeleteSavedQueue(saved.id) },
+                        ) { Text(stringResource(R.string.delete_saved_queue)) }
+                    }
+                }
+            }
+
             if (history.isNotEmpty()) {
                 item(key = "history-heading") { Heading(stringResource(R.string.queue_history)) }
                 items(queue.indices.filter { queue[it].played }, key = { "played:" + keyOf(it) }) { at ->
@@ -299,6 +369,35 @@ internal fun QueueList(queue: List<QueueEntry>, actions: QueueActions) {
                 actions = listOf(stringResource(R.string.queue_undo) to { actions.onUndo?.invoke(); Unit }),
             )
         }
+    }
+
+    if (namingSavedQueue) {
+        AlertDialog(
+            onDismissRequest = { namingSavedQueue = false },
+            title = { Text(stringResource(R.string.save_current_queue)) },
+            text = {
+                OutlinedTextField(
+                    value = savedQueueName,
+                    onValueChange = { savedQueueName = it.take(40) },
+                    label = { Text(stringResource(R.string.queue_name)) },
+                    singleLine = true,
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = savedQueueName.trim().isNotEmpty(),
+                    onClick = {
+                        actions.onSaveQueue(savedQueueName)
+                        namingSavedQueue = false
+                    },
+                ) { Text(stringResource(R.string.save)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { namingSavedQueue = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
     }
 }
 

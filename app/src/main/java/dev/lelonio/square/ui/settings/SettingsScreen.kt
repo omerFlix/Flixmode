@@ -161,6 +161,8 @@ fun SettingsScreen(
     val app = remember(context) {
         context.applicationContext as dev.lelonio.square.SquareApplication
     }
+    // This identity belongs to Flixmode and does not follow provider sign-in.
+    val flixmodeProfile by app.flixmodeProfile.profile.collectAsStateWithLifecycle()
     /**
      * Spotify's own settings are hidden while another source is playing.
      *
@@ -320,61 +322,23 @@ fun SettingsScreen(
         item("top") { heading(shown) }
 
         if (shown == null) item("pages") {
-            // On YouTube Music, the Google account says who this is. The
-            // library's own answer outlived a sign-out: the card went on
-            // showing a name, a picture and a count of playlists for an account
-            // the app was no longer signed in to.
-            val youtubeName by app.youtubeAccount.accountName.collectAsStateWithLifecycle()
-            val activeBackend by app.preferences.backend.collectAsStateWithLifecycle()
-            val signedOutOfYouTube = activeBackend == BackendId.YOUTUBE_MUSIC && youtubeName == null
             SettingsIndex(
-                name = ready?.displayName?.takeUnless { signedOutOfYouTube },
-                note = when {
-                    signedOutOfYouTube -> stringResource(R.string.youtube_sign_in)
-                    ready != null -> stringResource(R.string.playlist_count, ready.playlists.size)
-                    else -> stringResource(R.string.log_in_to_resume)
-                },
-                avatarUrl = ready?.avatarUrl?.takeUnless { signedOutOfYouTube },
+                name = flixmodeProfile.name,
+                note = stringResource(R.string.flixmode_profile_local_note),
+                avatarUrl = flixmodeProfile.avatarUri,
             ) { goTo(it) }
         }
 
-        // Who this is, before anything that can be done about it. Nothing else
-        // on the page is worth as much room: the picture and the name answer
-        // the question people open this page with.
-        if (shown == SettingsPage.Account && showSpotify) item("account") {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 18.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                dev.lelonio.square.ui.components.ProfilePicture(
-                    url = ready?.avatarUrl,
-                    name = ready?.displayName,
-                    size = 96.dp,
-                    modifier = Modifier
-                        .size(96.dp)
-                        .softShadow(CircleShape, elevation = 16.dp),
-                    decodeSize = 96.dp,
-                )
-                Text(
-                    ready?.displayName ?: stringResource(R.string.not_connected),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    if (ready != null) {
-                        stringResource(R.string.playlist_count, ready.playlists.size)
-                    } else {
-                        stringResource(R.string.log_in_to_resume)
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = InkDim,
-                )
-            }
+        // Flixmode's own profile is always available, even with no music account.
+        if (shown == SettingsPage.Account) item("flixmode-profile") {
+            FlixmodeProfilePanel(app.flixmodeProfile)
+        }
+
+        if (shown == SettingsPage.Account) item("listening-history") {
+            FlixmodeListeningHistoryPanel(app.recentStore)
+        }
+
+        if (shown == SettingsPage.Account) item("connected-device") {
             Section(null) {
                 InfoRow(stringResource(R.string.connect_device), deviceName, icon = PhosphorIcons.Regular.DeviceMobile)
             }
@@ -666,6 +630,32 @@ fun SettingsScreen(
                         ).show()
                     }
                 }
+                RowDivider()
+                ActionRow(
+                    stringResource(R.string.clean_stale_temp_files),
+                    destructive = false,
+                    icon = PhosphorIcons.Regular.Broom,
+                ) {
+                    scope.launch {
+                        runCatching {
+                            dev.lelonio.square.data.StorageMaintenance.cleanStaleTemporaryFiles(context)
+                        }.onSuccess { result ->
+                            val size = android.text.format.Formatter.formatShortFileSize(context, result.freedBytes)
+                            android.widget.Toast.makeText(
+                                context,
+                                context.getString(R.string.clean_stale_temp_files_done, result.deletedFiles, size),
+                                android.widget.Toast.LENGTH_LONG,
+                            ).show()
+                        }.onFailure {
+                            android.util.Log.w("FlixmodeCleanup", "temporary file cleanup failed", it)
+                            android.widget.Toast.makeText(
+                                context,
+                                context.getString(R.string.clean_stale_temp_files_failed),
+                                android.widget.Toast.LENGTH_SHORT,
+                            ).show()
+                        }
+                    }
+                }
             }
             // Read so the two flags are used; they keep the rows from being
             // pressed twice in a row with nothing to show for it.
@@ -673,6 +663,10 @@ fun SettingsScreen(
         }
 
         if (shown == SettingsPage.Downloads && "cleanup" in openGroups) groupEnd(Group.CLEANUP)
+
+        if (shown == SettingsPage.App) item("flixmode-backup") {
+            FlixmodeBackupPanel(app.flixmodeBackup)
+        }
 
         if (shown == SettingsPage.App) groupHeading(Group.LANGUAGE, open = "language" in openGroups) { toggleGroup("language") }
 
