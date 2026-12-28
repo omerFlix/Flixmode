@@ -48,8 +48,8 @@ class FlixmodeProfileStore(context: Context, fallbackName: String = "Flixmode") 
     /** Copies the chosen image into private storage; no temporary picker grant is retained. */
     suspend fun setAvatar(context: Context, source: Uri): String = withContext(Dispatchers.IO) {
         val resolver = context.applicationContext.contentResolver
-        val mime = resolver.getType(source)
-        require(mime?.startsWith("image/") == true) { "Seçilen dosya bir resim değil." }
+        val mime = resolver.getType(source) ?: error("Seçilen dosyanın türü okunamadı.")
+        require(mime.startsWith("image/")) { "Seçilen dosya bir resim değil." }
 
         val extension = when (mime.lowercase()) {
             "image/png" -> "png"
