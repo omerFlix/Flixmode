@@ -2584,9 +2584,11 @@ fun SquareApp(
                                             // only one the account can write
                                             // to: on YouTube Music the library
                                             // also holds lists it only saved.
-                                            removable = page.kind ==
-                                                MainViewModel.DetailKind.PLAYLIST &&
-                                                viewModel.canRemoveFrom(page.uri),
+                                            removable = (
+                                                page.kind == MainViewModel.DetailKind.PLAYLIST ||
+                                                    page.uri?.endsWith(":collection") == true ||
+                                                    page.uri == dev.lelonio.square.backend.youtube.YouTubeBackend.LIKED_MUSIC_URI
+                                                ) && viewModel.canRemoveFrom(page.uri),
                                             fromLikedSongs = page.uri?.endsWith(":collection") == true ||
                                                 page.uri == dev.lelonio.square.backend.youtube.YouTubeBackend.LIKED_MUSIC_URI,
                                         )

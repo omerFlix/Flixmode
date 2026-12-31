@@ -205,6 +205,7 @@ fun FloatingMiniPlayer(
             } else Artwork(
                 url = state.artworkUrl,
                 title = state.title,
+                sensitive = state.explicit,
                 modifier = Modifier.size(artSize),
                 corner = 9.dp,
                 decodeSize = ArtSize,
