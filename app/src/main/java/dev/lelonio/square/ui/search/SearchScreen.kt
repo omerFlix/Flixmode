@@ -222,6 +222,7 @@ fun SearchScreen(
                                 title = track.name,
                                 subtitle = track.artist,
                                 artworkUrl = track.artworkUrl,
+                                sensitive = track.explicit,
                                 highlighted = track.uri == nowPlayingUri,
                                 round = false,
                                 onClick = { onPlayTrack(songs, at) },
@@ -302,6 +303,7 @@ fun SearchScreen(
                                 title = track.name,
                                 subtitle = track.artist,
                                 artworkUrl = track.artworkUrl,
+                                sensitive = track.explicit,
                                 highlighted = track.uri == nowPlayingUri,
                                 round = false,
                                 onClick = { onPlayTrack(tracks, index) },
@@ -331,6 +333,7 @@ fun SearchScreen(
                                 title = video.name,
                                 subtitle = video.artist,
                                 artworkUrl = video.artworkUrl,
+                                sensitive = video.explicit,
                                 highlighted = video.uri == nowPlayingUri,
                                 round = false,
                                 // Played as a video: the picture is what they are.
@@ -369,6 +372,7 @@ fun SearchScreen(
                                 title = episode.name,
                                 subtitle = dev.lelonio.square.ui.library.episodeLine(episode, showName = true),
                                 artworkUrl = episode.artworkUrl,
+                                sensitive = episode.explicit,
                                 highlighted = episode.uri == nowPlayingUri,
                                 round = false,
                                 onClick = { onPlayTrack(episodes, index) },
@@ -512,6 +516,7 @@ private fun ResultRow(
      * makes a list that was even into a list that jumps.
      */
     badge: String? = null,
+    sensitive: Boolean = false,
 ) {
     Row(
         Modifier
@@ -523,6 +528,7 @@ private fun ResultRow(
         Artwork(
             url = artworkUrl,
             title = title,
+            sensitive = sensitive,
             // Artists read as circles everywhere; keeping that convention makes
             // the row type obvious without a label.
             modifier = Modifier.size(48.dp),
