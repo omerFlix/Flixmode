@@ -903,6 +903,17 @@ private fun ArtistArtworkActions(
     }
 }
 
+/** The quiet mark on a pinned row. Small: the position is the message. */
+@Composable
+private fun PinMark(modifier: Modifier = Modifier) {
+    Icon(
+        PhosphorIcons.Fill.PushPin,
+        contentDescription = stringResource(R.string.pinned),
+        tint = InkDim,
+        modifier = modifier.size(14.dp),
+    )
+}
+
 /** A glass pill, for the handful of places that need a button at all. */
 @Composable
 private fun GlassAction(label: String, backdrop: Backdrop, onClick: () -> Unit) {

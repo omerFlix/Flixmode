@@ -8,7 +8,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.flow.flowOf
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import dev.lelonio.square.ui.theme.Ink
@@ -89,14 +88,10 @@ fun Artwork(
     val context = LocalContext.current
     val density = LocalDensity.current
     val preferences = remember(context) {
-        (context.applicationContext as? dev.lelonio.square.SquareApplication)?.preferences
+        (context.applicationContext as dev.lelonio.square.SquareApplication).preferences
     }
-    val protectionEnabled by remember(preferences) {
-        preferences?.adultArtworkProtection ?: flowOf(true)
-    }.collectAsStateWithLifecycle()
-    val hiddenArtworkUrls by remember(preferences) {
-        preferences?.hiddenArtworkUrls ?: flowOf(emptySet<String>())
-    }.collectAsStateWithLifecycle()
+    val protectionEnabled by preferences.adultArtworkProtection.collectAsStateWithLifecycle()
+    val hiddenArtworkUrls by preferences.hiddenArtworkUrls.collectAsStateWithLifecycle()
     val artworkBlocked = protectionEnabled &&
         (sensitive || (url != null && url in hiddenArtworkUrls))
 

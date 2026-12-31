@@ -2368,7 +2368,7 @@ fun SquareApp(
                                 artists = followedArtists,
                                 onUnfollowArtist = viewModel::unfollowArtist,
                                 onHideArtistArtwork = { url ->
-                                    (context.applicationContext as SquareApplication).preferences.hideArtwork(url)
+                                    (context.applicationContext as dev.lelonio.square.SquareApplication).preferences.hideArtwork(url)
                                 },
                                 albums = savedAlbums,
                                 podcasts = savedShows,
@@ -4461,7 +4461,7 @@ fun SquareApp(
                                 PhosphorIcons.Regular.ShieldCheck,
                             ) {
                                 trackMenu = null
-                                (context.applicationContext as SquareApplication).preferences.hideArtwork(artworkUrl)
+                                (context.applicationContext as dev.lelonio.square.SquareApplication).preferences.hideArtwork(artworkUrl)
                             }
                         }
                     }
