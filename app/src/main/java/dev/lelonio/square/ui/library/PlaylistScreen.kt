@@ -1190,6 +1190,7 @@ fun PlaylistScreen(
                     ) {
                         Artwork(
                             url = track.artworkUrl,
+                        sensitive = track.explicit,
                             title = track.name,
                             modifier = Modifier.size(46.dp),
                             corner = 8.dp,
@@ -2778,6 +2779,7 @@ private fun VideoStrip(
                 ) {
                     Artwork(
                         url = track.artworkUrl,
+                        sensitive = track.explicit,
                         title = track.name,
                         modifier = Modifier
                             .size(width = 200.dp, height = 112.dp)
@@ -3138,6 +3140,7 @@ private fun TrackRow(
             } else {
             Artwork(
                 url = track.artworkUrl,
+                        sensitive = track.explicit,
                 title = track.name,
                 modifier = Modifier.size(COVER_ART),
                 corner = 8.dp,

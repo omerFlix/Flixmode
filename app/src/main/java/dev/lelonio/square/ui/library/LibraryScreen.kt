@@ -160,6 +160,8 @@ fun LibraryScreen(
     /** The artists the account follows; empty leaves the shelf out entirely. */
     artists: List<dev.lelonio.square.data.SearchItem> = emptyList(),
     onOpenArtist: (dev.lelonio.square.data.SearchItem) -> Unit = {},
+    onUnfollowArtist: (dev.lelonio.square.data.SearchItem) -> Unit = {},
+    onHideArtistArtwork: (String) -> Unit = {},
     /** The albums the account has saved; see MainViewModel.savedAlbums. */
     albums: List<CatalogPlaylist> = emptyList(),
     /** The podcasts the account follows; none leaves their chip out. */
@@ -251,6 +253,7 @@ fun LibraryScreen(
                         uri = artist.uri,
                         name = artist.title,
                         artworkUrl = artist.artworkUrl,
+                        isArtist = true,
                     )
                 }
             }
@@ -489,6 +492,7 @@ fun LibraryScreen(
                         }
 
                         items(playlists, key = { "pl_${it.uri}" }) { playlist ->
+                            val artist = artists.firstOrNull { it.uri == playlist.uri }
                             GridTile(
                                 playlist,
                                 pinned = playlist.uri in pinned,
@@ -498,6 +502,8 @@ fun LibraryScreen(
                                 } else {
                                     null
                                 },
+                                onUnfollow = artist?.let { { onUnfollowArtist(it) } },
+                                onHideArtwork = artist?.artworkUrl?.let { url -> { onHideArtistArtwork(url) } },
                             )
                         }
                     }
@@ -549,6 +555,7 @@ fun LibraryScreen(
                         }
 
                         items(playlists, key = { "pl_${it.uri}" }) { playlist ->
+                            val artist = artists.firstOrNull { it.uri == playlist.uri }
                             ListRow(
                                 playlist,
                                 pinned = playlist.uri in pinned,
@@ -558,6 +565,8 @@ fun LibraryScreen(
                                 } else {
                                     null
                                 },
+                                onUnfollow = artist?.let { { onUnfollowArtist(it) } },
+                                onHideArtwork = artist?.artworkUrl?.let { url -> { onHideArtistArtwork(url) } },
                             )
                         }
                     }
@@ -784,32 +793,35 @@ private fun GridTile(
     pinned: Boolean,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)?,
+    onUnfollow: (() -> Unit)? = null,
+    onHideArtwork: (() -> Unit)? = null,
 ) {
-    Column(
-        Modifier.pressable(onClick, onLongClick = onLongClick),
-    ) {
-        Artwork(
-            url = playlist.artworkUrl,
-            title = playlist.name,
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(1f)
-                .softShadow(RoundedCornerShape(20.dp), elevation = 18.dp, spot = 0.4f),
-            corner = 20.dp,
-            decodeSize = 220.dp,
-        )
-        Row(
-            Modifier.padding(top = 10.dp, start = 2.dp, end = 2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (pinned) PinMark(Modifier.padding(end = 6.dp))
-            Text(
-                playlist.name,
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
+    Column(Modifier.fillMaxWidth()) {
+        Column(Modifier.pressable(onClick, onLongClick = onLongClick)) {
+            Artwork(
+                url = playlist.artworkUrl,
+                title = playlist.name,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(1f)
+                    .softShadow(RoundedCornerShape(20.dp), elevation = 18.dp, spot = 0.4f),
+                corner = 20.dp,
+                decodeSize = 220.dp,
             )
+            Row(
+                Modifier.padding(top = 10.dp, start = 2.dp, end = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (pinned) PinMark(Modifier.padding(end = 6.dp))
+                Text(
+                    playlist.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
+        if (playlist.isArtist) ArtistArtworkActions(onUnfollow, onHideArtwork)
     }
 }
 
@@ -819,51 +831,76 @@ private fun ListRow(
     pinned: Boolean,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)?,
+    onUnfollow: (() -> Unit)? = null,
+    onHideArtwork: (() -> Unit)? = null,
 ) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .pressable(
-                onClick,
-                shape = RoundedCornerShape(16.dp),
-                pressedScale = 0.98f,
-                onLongClick = onLongClick,
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .pressable(
+                    onClick,
+                    shape = RoundedCornerShape(16.dp),
+                    pressedScale = 0.98f,
+                    onLongClick = onLongClick,
+                )
+                .padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Artwork(
+                url = playlist.artworkUrl,
+                title = playlist.name,
+                modifier = Modifier
+                    .size(52.dp)
+                    .softShadow(RoundedCornerShape(14.dp), elevation = 10.dp),
+                corner = 14.dp,
+                decodeSize = 52.dp,
             )
-            .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Artwork(
-            url = playlist.artworkUrl,
-            title = playlist.name,
-            modifier = Modifier
-                .size(52.dp)
-                .softShadow(RoundedCornerShape(14.dp), elevation = 10.dp),
-            corner = 14.dp,
-            decodeSize = 52.dp,
-        )
-        Text(
-            playlist.name,
-            style = MaterialTheme.typography.titleMedium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .padding(start = 16.dp)
-                .weight(1f),
-        )
-        if (pinned) PinMark()
+            Text(
+                playlist.name,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .padding(start = 16.dp)
+                    .weight(1f),
+            )
+            if (pinned) PinMark()
+        }
+        if (playlist.isArtist) ArtistArtworkActions(onUnfollow, onHideArtwork)
     }
 }
 
-/** The quiet mark on a pinned row. Small: the position is the message. */
 @Composable
-private fun PinMark(modifier: Modifier = Modifier) {
-    Icon(
-        PhosphorIcons.Fill.PushPin,
-        contentDescription = stringResource(R.string.pinned),
-        tint = InkDim,
-        modifier = modifier.size(14.dp),
-    )
+private fun ArtistArtworkActions(
+    onUnfollow: (() -> Unit)?,
+    onHideArtwork: (() -> Unit)?,
+) {
+    if (onUnfollow == null && onHideArtwork == null) return
+    Row(
+        Modifier.fillMaxWidth().padding(start = 2.dp, top = 5.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (onUnfollow != null) {
+            Text(
+                "Takibi bırak",
+                modifier = Modifier.clickable(onClick = onUnfollow),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.error,
+                maxLines = 1,
+            )
+        }
+        if (onHideArtwork != null) {
+            Text(
+                "Görseli gizle",
+                modifier = Modifier.clickable(onClick = onHideArtwork),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+        }
+    }
 }
 
 /** A glass pill, for the handful of places that need a button at all. */

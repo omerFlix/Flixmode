@@ -7,6 +7,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.flowOf
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import dev.lelonio.square.ui.theme.Ink
@@ -80,13 +82,38 @@ fun Artwork(
      * it is the better placeholder.
      */
     fallback: Boolean = true,
+    /** True when the catalogue labels this picture as explicit content. */
+    sensitive: Boolean = false,
 ) {
     val shape = remember(corner) { RoundedCornerShape(corner) }
     val context = LocalContext.current
     val density = LocalDensity.current
+    val preferences = remember(context) {
+        (context.applicationContext as? dev.lelonio.square.SquareApplication)?.preferences
+    }
+    val protectionEnabled by remember(preferences) {
+        preferences?.adultArtworkProtection ?: flowOf(true)
+    }.collectAsStateWithLifecycle()
+    val hiddenArtworkUrls by remember(preferences) {
+        preferences?.hiddenArtworkUrls ?: flowOf(emptySet<String>())
+    }.collectAsStateWithLifecycle()
+    val artworkBlocked = protectionEnabled &&
+        (sensitive || (url != null && url in hiddenArtworkUrls))
 
     Box(modifier.clip(shape), contentAlignment = Alignment.Center) {
-        if (url == DOWNLOADS_COVER) {
+        if (artworkBlocked) {
+            Box(
+                Modifier.fillMaxSize().background(Ink.copy(alpha = 0.10f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    "Görsel gizlendi",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        } else if (url == DOWNLOADS_COVER) {
             DownloadsCover()
         } else if (url == dev.lelonio.square.data.LocalLibrary.COVER) {
             LocalFilesCover()

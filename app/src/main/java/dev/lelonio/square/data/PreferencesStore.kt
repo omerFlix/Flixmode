@@ -106,6 +106,42 @@ class PreferencesStore(context: Context) {
         prefs.edit().putBoolean(KEY_CANVAS, value).apply()
     }
 
+    /** Adult or explicitly flagged artwork stays hidden unless the listener opts out. */
+    private val _adultArtworkProtection = MutableStateFlow(
+        prefs.getBoolean(KEY_ADULT_ARTWORK_PROTECTION, true),
+    )
+    val adultArtworkProtection: StateFlow<Boolean> = _adultArtworkProtection.asStateFlow()
+
+    fun setAdultArtworkProtection(value: Boolean) {
+        _adultArtworkProtection.value = value
+        prefs.edit().putBoolean(KEY_ADULT_ARTWORK_PROTECTION, value).apply()
+    }
+
+    /** Artwork URLs manually marked by the listener as unsuitable to display. */
+    private val _hiddenArtworkUrls = MutableStateFlow(
+        prefs.getStringSet(KEY_HIDDEN_ARTWORK_URLS, emptySet()).orEmpty().toSet(),
+    )
+    val hiddenArtworkUrls: StateFlow<Set<String>> = _hiddenArtworkUrls.asStateFlow()
+
+    fun hideArtwork(url: String) {
+        val normalized = url.trim()
+        if (normalized.isEmpty()) return
+        val updated = _hiddenArtworkUrls.value + normalized
+        _hiddenArtworkUrls.value = updated
+        prefs.edit().putStringSet(KEY_HIDDEN_ARTWORK_URLS, updated).apply()
+    }
+
+    fun unhideArtwork(url: String) {
+        val updated = _hiddenArtworkUrls.value - url
+        _hiddenArtworkUrls.value = updated
+        prefs.edit().putStringSet(KEY_HIDDEN_ARTWORK_URLS, updated).apply()
+    }
+
+    fun clearHiddenArtwork() {
+        _hiddenArtworkUrls.value = emptySet()
+        prefs.edit().remove(KEY_HIDDEN_ARTWORK_URLS).apply()
+    }
+
     private val _spicyLyricsKey = MutableStateFlow(prefs.getString(KEY_SPICY_LYRICS, null).orEmpty())
 
     /** The listener's own Spicy Lyrics key; blank leaves that source out. */
@@ -502,6 +538,8 @@ class PreferencesStore(context: Context) {
         const val KEY_DEVICE_ID = "device_id"
         const val KEY_ONBOARDED = "onboarded"
         const val KEY_CANVAS = "canvas_enabled"
+        const val KEY_ADULT_ARTWORK_PROTECTION = "adult_artwork_protection"
+        const val KEY_HIDDEN_ARTWORK_URLS = "hidden_artwork_urls"
         const val KEY_COVER_SOURCE = "animated_cover_source"
         const val KEY_SYSTEM_FONT = "system_font"
         const val KEY_THEME_MODE = "theme_mode"

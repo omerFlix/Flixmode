@@ -148,6 +148,7 @@ import com.adamglin.phosphoricons.regular.SpotifyLogo
 import com.adamglin.phosphoricons.regular.YoutubeLogo
 import com.adamglin.phosphoricons.regular.Export
 import com.adamglin.phosphoricons.regular.Trash
+import com.adamglin.phosphoricons.regular.ShieldCheck
 import com.adamglin.phosphoricons.regular.User
 import com.adamglin.phosphoricons.regular.VinylRecord
 import dev.lelonio.square.data.RemoteConnect
@@ -215,6 +216,7 @@ private data class NamingRequest(val playlist: CatalogPlaylist?)
 private data class TrackMenuRequest(
     val track: dev.lelonio.square.data.CatalogTrack,
     val removable: Boolean,
+    val fromLikedSongs: Boolean = false,
 )
 
 object Routes {
@@ -2364,6 +2366,10 @@ fun SquareApp(
                                     playlistMenu = it
                                 },
                                 artists = followedArtists,
+                                onUnfollowArtist = viewModel::unfollowArtist,
+                                onHideArtistArtwork = { url ->
+                                    (context.applicationContext as SquareApplication).preferences.hideArtwork(url)
+                                },
                                 albums = savedAlbums,
                                 podcasts = savedShows,
                                 onRetryOnline = viewModel::retryOnline,
@@ -2581,6 +2587,8 @@ fun SquareApp(
                                             removable = page.kind ==
                                                 MainViewModel.DetailKind.PLAYLIST &&
                                                 viewModel.canRemoveFrom(page.uri),
+                                            fromLikedSongs = page.uri?.endsWith(":collection") == true ||
+                                                page.uri == dev.lelonio.square.backend.youtube.YouTubeBackend.LIKED_MUSIC_URI,
                                         )
                                     },
                                     storedSort = (trackOrders[page.uri] ?: viewModel.defaultTrackOrder).sort,
@@ -4427,12 +4435,31 @@ fun SquareApp(
                         }
                         if (menu.removable) {
                             TrackSheetAction(
-                                stringResource(R.string.remove_from_playlist),
+                                if (menu.fromLikedSongs) "Beğenilerden kaldır"
+                                else stringResource(R.string.remove_from_playlist),
                                 PhosphorIcons.Regular.Trash,
                                 destructive = true,
                             ) {
                                 trackMenu = null
-                                viewModel.removeFromPlaylist(menu.track)
+                                if (menu.fromLikedSongs && menu.track.uri.startsWith("spotify:track:")) {
+                                    viewModel.toggleLike(
+                                        menu.track.uri,
+                                        menu.track.name,
+                                        menu.track.artist,
+                                        menu.track.artworkUrl,
+                                    )
+                                } else {
+                                    viewModel.removeFromPlaylist(menu.track)
+                                }
+                            }
+                        }
+                        menu.track.artworkUrl?.let { artworkUrl ->
+                            TrackSheetAction(
+                                "Yetişkin görseli olarak gizle",
+                                PhosphorIcons.Regular.ShieldCheck,
+                            ) {
+                                trackMenu = null
+                                (context.applicationContext as SquareApplication).preferences.hideArtwork(artworkUrl)
                             }
                         }
                     }
