@@ -176,6 +176,7 @@ fun MiniPlayer(
                         .size(36.dp)
                         .sharedArtwork(sharedScope, animatedScope),
                     corner = 9.dp,
+                    sensitive = state.explicit,
                 )
 
                 // Slides up on a track change, so an auto-advance is visible

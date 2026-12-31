@@ -1232,6 +1232,7 @@ private fun TrackTile(track: CatalogTrack, onClick: () -> Unit) {
         Artwork(
             url = track.artworkUrl,
             title = track.name,
+            sensitive = track.explicit,
             modifier = Modifier
                 .size(128.dp)
                 .softShadow(RoundedCornerShape(18.dp), elevation = 14.dp),
@@ -1447,6 +1448,7 @@ private fun QuickPickRow(track: CatalogTrack, onClick: () -> Unit) {
         Artwork(
             url = track.artworkUrl,
             title = track.name,
+            sensitive = track.explicit,
             modifier = Modifier.size(52.dp),
             corner = 10.dp,
             decodeSize = 52.dp,

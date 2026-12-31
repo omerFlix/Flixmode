@@ -1644,6 +1644,17 @@ private fun CanvasSection(backdrop: Backdrop) {
     }
     val enabled by store.canvasEnabled.collectAsStateWithLifecycle()
     val source by store.animatedCoverSource.collectAsStateWithLifecycle()
+    val adultArtworkProtection by store.adultArtworkProtection.collectAsStateWithLifecycle()
+
+    Section("Görsel güvenliği") {
+        DownloadSwitch(
+            label = "Yetişkin içerikli görselleri gizle",
+            icon = PhosphorIcons.Regular.ShieldCheck,
+            checked = adultArtworkProtection,
+            backdrop = backdrop,
+            onChange = store::setAdultArtworkProtection,
+        )
+    }
 
     Section(stringResource(R.string.canvas)) {
         DownloadSwitch(

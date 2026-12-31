@@ -441,6 +441,7 @@ private fun SongRow(track: CatalogTrack, onMenu: () -> Unit, onClick: () -> Unit
         Artwork(
             url = track.artworkUrl,
             title = track.name,
+            sensitive = track.explicit,
             modifier = Modifier.size(46.dp),
             corner = 8.dp,
             decodeSize = 46.dp,

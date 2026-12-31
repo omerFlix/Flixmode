@@ -258,6 +258,7 @@ private fun NowReadingLine(
             dev.lelonio.square.ui.components.Artwork(
                 url = state.artworkUrl,
                 title = state.title,
+                sensitive = state.explicit,
                 corner = 22.dp,
                 decodeSize = 44.dp,
                 modifier = Modifier.size(44.dp),
@@ -759,6 +760,7 @@ fun PlayerScreen(
                 dev.lelonio.square.ui.components.Artwork(
                     url = state.artworkUrl,
                     title = state.title,
+                    sensitive = state.explicit,
                     modifier = Modifier
                         .fillMaxSize()
                         // A large full-window blur is costly on tablets; a
@@ -3442,6 +3444,7 @@ private fun SongCard(
             dev.lelonio.square.ui.components.Artwork(
                 url = state.artworkUrl,
                 title = state.title,
+                sensitive = state.explicit,
                 modifier = Modifier.fillMaxSize(),
                 corner = 18.dp,
             )

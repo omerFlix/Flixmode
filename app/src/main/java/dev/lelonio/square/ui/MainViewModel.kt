@@ -5621,6 +5621,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun removeFromPlaylist(track: CatalogTrack) {
         val current = _playlist.value
         val uri = current.uri ?: return
+        // Spotify's liked-song collection is not a spotify:playlist: URI.
+        if (uri.endsWith(":collection") && track.uri.startsWith("spotify:track:")) {
+            toggleLike(track.uri, track.name, track.artist, track.artworkUrl)
+            return
+        }
         current.blendId?.let { blendId ->
             val canonicalUris = current.blendSourceUris[track.uri].orEmpty().ifEmpty { listOf(track.uri) }
             _playlist.value = current.copy(
@@ -7476,6 +7481,34 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * request over a network, and a control that waits for a round trip before
      * acknowledging a tap feels broken even when it works.
      */
+    /** Removes an artist from the followed shelf and the active provider account. */
+    fun unfollowArtist(artist: SearchItem) = viewModelScope.launch {
+        val previous = _followedArtists.value
+        if (previous.none { it.uri == artist.uri }) return@launch
+        _followedArtists.value = previous.filterNot { it.uri == artist.uri }
+
+        runCatching {
+            when {
+                artist.uri.startsWith("spotify:artist:") ->
+                    setSpotifyFollowing("artist", artist.uri.substringAfterLast(':'), follow = false)
+                container.activeBackend.owns(artist.uri) ->
+                    container.activeBackend.setFollowing(artist.uri, follow = false)
+                else -> error("Bilinmeyen sanatçı kaynağı")
+            }
+        }.onSuccess {
+            resetFollowedReleases()
+            loadFollowedArtists()
+        }.onFailure { failure ->
+            android.util.Log.e(TAG, "unfollow artist failed: ${chain(failure)}", failure)
+            _followedArtists.value = previous
+            android.widget.Toast.makeText(
+                getApplication(),
+                "Sanatçı takipten çıkarılamadı.",
+                android.widget.Toast.LENGTH_LONG,
+            ).show()
+        }
+    }
+
     fun toggleFollowArtist() = viewModelScope.launch {
         val page = _playlist.value
         val uri = page.uri ?: return@launch
